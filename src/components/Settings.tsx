@@ -107,8 +107,6 @@ export default function SettingsView({ state, st, actions }: Props) {
             ))}
           </div>
 
-          <h4>Instagram-Stories von</h4>
-          <InstaEditor users={content.instagram} onChange={u => C(c => { c.instagram = u })} />
         </fieldset>
         <button className="btn primary block" disabled={!conEd.ok || !dirtyC} onClick={saveC}>Inhalte speichern</button>
       </section>
@@ -310,28 +308,6 @@ function ChannelEditor({ apiKey, channels, onChange }: { apiKey: string; channel
             {c.thumb && <img src={c.thumb} alt="" referrerPolicy="no-referrer" />}
             <span><b>{c.title}</b><small>{c.handle}</small></span>
             <button className="btn small" onClick={() => onChange(channels.filter(x => x.id !== c.id))}>Entfernen</button>
-          </li>
-        ))}
-      </ul>
-    </div>
-  )
-}
-
-function InstaEditor({ users, onChange }: { users: string[]; onChange: (u: string[]) => void }) {
-  const [val, setVal] = useState('')
-  const norm = val.trim().toLowerCase().replace(/^@/, '').replace(/^https?:\/\/(www\.)?instagram\.com\//, '').replace(/\/.*$/, '')
-  const ok = R.IG_USER_RE.test(norm) && !users.includes(norm)
-  return (
-    <div>
-      <div className="row gap">
-        <input placeholder="@accountname" value={val} onChange={e => setVal(e.target.value)} onKeyDown={e => e.key === 'Enter' && ok && (onChange([...users, norm]), setVal(''))} />
-        <button className="btn" disabled={!ok} onClick={() => { onChange([...users, norm]); setVal('') }}>Hinzufügen</button>
-      </div>
-      <ul className="items">
-        {users.map(u => (
-          <li key={u}>
-            <span><b>@{u}</b></span>
-            <button className="btn small" onClick={() => onChange(users.filter(x => x !== u))}>Entfernen</button>
           </li>
         ))}
       </ul>

@@ -1,4 +1,4 @@
-// Regeln, Nutzungen und Sperren – übernommen aus SocialFokus.
+// Regeln, Nutzungen und Sperren für Social Control (YouTube).
 // Alles hier ist reine Logik ohne Oberfläche, damit sie sich gut testen lässt.
 
 export type DayCfg = { enabled: boolean; uses: number; maxMinutes: number }
@@ -18,7 +18,6 @@ export type Settings = {
     hideShorts: boolean
     categories: { enabled: boolean; mode: 'block' | 'allow'; list: number[] }
     channels: Channel[]
-    instagram: string[]
   }
 }
 
@@ -46,7 +45,6 @@ export const categoryName = (id: number) => CATEGORIES.find(c => c[0] === id)?.[
 
 export const CHANNEL_ID_RE = /^UC[A-Za-z0-9_-]{22}$/
 export const VIDEO_ID_RE = /^[A-Za-z0-9_-]{11}$/
-export const IG_USER_RE = /^[a-z0-9._]{1,30}$/
 
 const DEFAULT_DAYS: Record<number, DayCfg> = {
   0: { enabled: true, uses: 4, maxMinutes: 45 },
@@ -70,8 +68,7 @@ export const DEFAULTS: Settings = {
   content: {
     hideShorts: true,
     categories: { enabled: false, mode: 'block', list: [] },
-    channels: [],
-    instagram: []
+    channels: []
   }
 }
 
@@ -103,7 +100,6 @@ export function sanitize(raw: unknown): Settings {
   }
   const cats = obj(c.categories)
   const channels = Array.isArray(c.channels) ? c.channels : []
-  const instagram = Array.isArray(c.instagram) ? c.instagram : []
   return {
     limits: {
       enabled: bool(l.enabled, false),
@@ -132,11 +128,6 @@ export function sanitize(raw: unknown): Settings {
           handle: str(ch.handle, 120),
           thumb: typeof ch.thumb === 'string' && ch.thumb.startsWith('https://yt3.ggpht.com/') ? ch.thumb : ''
         }))
-        .slice(0, 200),
-      instagram: instagram
-        .filter((u): u is string => typeof u === 'string')
-        .map(u => u.trim().toLowerCase().replace(/^@/, ''))
-        .filter(u => IG_USER_RE.test(u))
         .slice(0, 200)
     }
   }

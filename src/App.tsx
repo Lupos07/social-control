@@ -3,10 +3,9 @@ import * as R from './rules'
 import * as S from './storage'
 import Gate from './components/Gate'
 import Feed from './components/Feed'
-import Instagram from './components/Instagram'
 import SettingsView from './components/Settings'
 
-type Tab = 'youtube' | 'instagram' | 'settings'
+type Tab = 'youtube' | 'settings'
 
 export type AppState = {
   settings: R.Settings
@@ -108,10 +107,8 @@ export default function App() {
           <SettingsView state={state} st={st} actions={actions} />
         ) : !sessionOpen ? (
           <Gate st={st} actions={actions} onSettings={() => setTab('settings')} />
-        ) : tab === 'youtube' ? (
-          <Feed state={state} st={st} onSettings={() => setTab('settings')} />
         ) : (
-          <Instagram state={state} onSettings={() => setTab('settings')} />
+          <Feed state={state} st={st} onSettings={() => setTab('settings')} />
         )}
         {sessionOpen && st.limited && tab !== 'settings' && (
           <div className="endbar">
@@ -122,7 +119,6 @@ export default function App() {
 
       <nav className="tabs">
         <button className={tab === 'youtube' ? 'on' : ''} onClick={() => setTab('youtube')}>▶︎<span>YouTube</span></button>
-        <button className={tab === 'instagram' ? 'on' : ''} onClick={() => setTab('instagram')}>◎<span>Instagram</span></button>
         <button className={tab === 'settings' ? 'on' : ''} onClick={() => setTab('settings')}>⚙︎<span>Einstellungen</span></button>
       </nav>
     </div>

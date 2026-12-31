@@ -1,6 +1,6 @@
 # Social Control
 
-Eigene Web-App für YouTube und Instagram: nur ausgewählte Creator, keine Shorts, kein Algorithmus-Feed,
+Eigene Web-App für YouTube: nur ausgewählte Creator, keine Shorts, eigene „Für dich“-Sortierung,
 begrenzte Nutzungen mit Abfrage vor jedem Öffnen. Läuft auf iPhone und Mac, ohne App Store und ohne Developer Mode.
 
 **Adresse:** https://lupos07.github.io/social-control/
@@ -11,13 +11,14 @@ begrenzte Nutzungen mit Abfrage vor jedem Öffnen. Läuft auf iPhone und Mac, oh
 src/rules.ts                   Regeln, Nutzungen, Sperren (reine Logik)
 src/youtube.ts                 offizielle YouTube Data API v3 (nur öffentliche Daten)
 src/storage.ts                 lokaler Speicher auf dem Gerät
-src/components/                Abfrage, Feed + Player, Instagram, Einstellungen
+src/recommend.ts               „Für dich“-Empfehlungen (lernt nur lokal)
+src/components/                Abfrage, Feed + Player, Einstellungen
 ```
 
 ## Regeln
 - Vor jeder Nutzung: „Ja, nutzen“ (verbraucht 1 Nutzung, dann Dauer wählen) oder „Nein, verlassen“.
 - Limits: 1× pro Tag änderbar, solange sie aktiv sind.
-- Inhalte (Shorts, Creator, Kategorien, Instagram-Accounts): nur in den ersten 5 Minuten einer Nutzung änderbar.
+- Inhalte (Shorts, Creator, Kategorien): nur in den ersten 5 Minuten einer Nutzung änderbar.
   Tipp: Inhalte zuerst einrichten, dann die Limits einschalten.
 
 ## Sicherheit
