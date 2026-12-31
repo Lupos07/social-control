@@ -16,6 +16,10 @@ export default function Feed({ state, st, onSettings }: Props) {
     const cached = sanitizeCache(S.loadCache())
     return cached && cached.key === cacheKey ? cached.videos : []
   })
+  const [skipped, setSkipped] = useState<string[]>(() => {
+    const cached = sanitizeCache(S.loadCache())
+    return cached && cached.key === cacheKey ? cached.skipped : []
+  })
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [playing, setPlaying] = useState<Video | null>(null)
@@ -26,15 +30,17 @@ export default function Feed({ state, st, onSettings }: Props) {
     const cached = sanitizeCache(S.loadCache())
     if (!force && cached && cached.key === cacheKey && Date.now() - cached.at < REFRESH_MS) {
       setVideos(cached.videos)
+      setSkipped(cached.skipped)
       return
     }
     busy.current = true
     setLoading(true)
     setError('')
     try {
-      const v = await fetchFeed(c.channels, c.hideShorts, apiKey)
-      S.storeCache({ at: Date.now(), key: cacheKey, videos: v })
-      setVideos(v)
+      const r = await fetchFeed(c.channels, c.hideShorts, apiKey)
+      S.storeCache({ at: Date.now(), key: cacheKey, videos: r.videos, skipped: r.skipped })
+      setVideos(r.videos)
+      setSkipped(r.skipped)
     } catch (e) {
       setError(e instanceof ApiError ? e.message : 'Unbekannter Fehler beim Laden.')
     } finally {
@@ -108,6 +114,11 @@ export default function Feed({ state, st, onSettings }: Props) {
         <button className="btn small" disabled={loading} onClick={() => refresh(true)}>{loading ? 'Lädt …' : 'Aktualisieren'}</button>
       </div>
       {error && <p className="error">{error}</p>}
+      {skipped.length > 0 && (
+        <p className="muted small">
+          Ohne Videos übersprungen: {skipped.join(', ')}. Du kannst {skipped.length === 1 ? 'diesen Kanal' : 'diese Kanäle'} in den Einstellungen entfernen.
+        </p>
+      )}
       {tooLong > 0 && <p className="muted small">{tooLong === 1 ? '1 Video ist ausgeblendet, weil es' : `${tooLong} Videos sind ausgeblendet, weil sie`} nicht mehr in deine Restzeit {tooLong === 1 ? 'passt' : 'passen'}.</p>}
       <div className="list">
         {fitting.map(v => (
