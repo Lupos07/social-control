@@ -1,0 +1,147 @@
+// Anbindung an die offizielle YouTube Data API v3 (nur öffentliche Daten, kein Login).
+// Verbrauch pro Aktualisierung: 1 Einheit je Creator + 1 Einheit je 50 Videos.
+import { CHANNEL_ID_RE, VIDEO_ID_RE, type Channel } from './rules'
+
+const API = 'https://www.googleapis.com/youtube/v3/'
+
+export type Video = {
+  id: string
+  title: string
+  channelId: string
+  channelTitle: string
+  publishedAt: number
+  duration: number // Sekunden
+  categoryId: number
+  thumb: string
+  fromAllUploads: boolean // true = aus der Gesamtliste (Shorts nicht vorgefiltert)
+}
+
+export class ApiError extends Error {
+  status: number
+  constructor(message: string, status: number) {
+    super(message)
+    this.status = status
+  }
+}
+
+async function call(path: string, params: Record<string, string>, key: string): Promise<any> {
+  const url = new URL(path, API)
+  for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v)
+  url.searchParams.set('key', key)
+  let res: Response
+  try {
+    res = await fetch(url.toString(), { credentials: 'omit', referrerPolicy: 'strict-origin-when-cross-origin' })
+  } catch {
+    throw new ApiError('Keine Verbindung zu YouTube.', 0)
+  }
+  if (!res.ok) {
+    let reason = ''
+    try {
+      reason = (await res.json())?.error?.errors?.[0]?.reason ?? ''
+    } catch {
+      /* egal */
+    }
+    if (res.status === 403 && reason === 'quotaExceeded') throw new ApiError('Das Tageskontingent der YouTube-Schnittstelle ist aufgebraucht. Morgen geht es wieder.', 403)
+    if (res.status === 403 || res.status === 400) throw new ApiError('Der API-Schlüssel wurde abgelehnt. Prüfe den Schlüssel und seine Einschränkungen in Google Cloud.', res.status)
+    throw new ApiError(`YouTube hat mit Fehler ${res.status} geantwortet.`, res.status)
+  }
+  return res.json()
+}
+
+const safeThumb = (u: unknown, host: string) => (typeof u === 'string' && u.startsWith(`https://${host}/`) ? u : '')
+
+// ISO-8601-Dauer wie "PT1H2M3S" in Sekunden
+export function parseDuration(iso: string): number {
+  const m = /^P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?$/.exec(iso || '')
+  if (!m) return 0
+  return (+(m[1] || 0)) * 86400 + (+(m[2] || 0)) * 3600 + (+(m[3] || 0)) * 60 + (+(m[4] || 0))
+}
+
+// "@kurzgesagt", "kurzgesagt" oder "https://www.youtube.com/@kurzgesagt" -> Kanal
+export async function findChannel(input: string, key: string): Promise<Channel> {
+  let v = input.trim()
+  v = v.replace(/^https?:\/\/(www\.|m\.)?youtube\.com\//i, '')
+  const idMatch = /^channel\/(UC[A-Za-z0-9_-]{22})/.exec(v) || /^(UC[A-Za-z0-9_-]{22})$/.exec(v)
+  const params: Record<string, string> = { part: 'snippet' }
+  if (idMatch) params.id = idMatch[1]
+  else {
+    const handle = v.replace(/^@/, '').replace(/[/?#].*$/, '')
+    if (!/^[A-Za-z0-9._-]{3,100}$/.test(handle)) throw new ApiError('Bitte gib ein gültiges @Handle oder einen Kanal-Link ein.', 0)
+    params.forHandle = '@' + handle
+  }
+  const data = await call('channels', params, key)
+  const item = data?.items?.[0]
+  if (!item || !CHANNEL_ID_RE.test(item.id)) throw new ApiError('Diesen Kanal habe ich nicht gefunden.', 404)
+  return {
+    id: item.id,
+    title: String(item.snippet?.title ?? '').slice(0, 120),
+    handle: String(item.snippet?.customUrl ?? '').slice(0, 120),
+    thumb: safeThumb(item.snippet?.thumbnails?.default?.url, 'yt3.ggpht.com')
+  }
+}
+
+// Holt die neuesten Video-IDs eines Kanals.
+// Mit longOnly wird YouTubes Liste „nur lange Videos“ (UULF…) genutzt – Shorts sind dann nicht enthalten.
+async function latestIds(channelId: string, longOnly: boolean, key: string): Promise<{ ids: string[]; all: boolean }> {
+  const suffix = channelId.slice(2)
+  if (longOnly) {
+    try {
+      const d = await call('playlistItems', { part: 'contentDetails', playlistId: 'UULF' + suffix, maxResults: '12' }, key)
+      return { ids: (d.items ?? []).map((i: any) => i?.contentDetails?.videoId).filter((x: unknown) => typeof x === 'string' && VIDEO_ID_RE.test(x)), all: false }
+    } catch (e) {
+      if (!(e instanceof ApiError) || e.status !== 404) throw e
+      // Liste gibt es (noch) nicht – auf alle Uploads ausweichen
+    }
+  }
+  const d = await call('playlistItems', { part: 'contentDetails', playlistId: 'UU' + suffix, maxResults: '12' }, key)
+  return { ids: (d.items ?? []).map((i: any) => i?.contentDetails?.videoId).filter((x: unknown) => typeof x === 'string' && VIDEO_ID_RE.test(x)), all: true }
+}
+
+export async function fetchFeed(channels: Channel[], longOnly: boolean, key: string): Promise<Video[]> {
+  const fromAll = new Set<string>()
+  const ids: string[] = []
+  // nacheinander, um das Kontingent zu schonen und Fehler sauber zu melden
+  for (const ch of channels) {
+    const r = await latestIds(ch.id, longOnly, key)
+    for (const id of r.ids) {
+      if (r.all) fromAll.add(id)
+      ids.push(id)
+    }
+  }
+  const unique = [...new Set(ids)]
+  const videos: Video[] = []
+  for (let i = 0; i < unique.length; i += 50) {
+    const d = await call('videos', { part: 'snippet,contentDetails', id: unique.slice(i, i + 50).join(','), maxResults: '50' }, key)
+    for (const it of d.items ?? []) {
+      if (!VIDEO_ID_RE.test(it?.id) || !CHANNEL_ID_RE.test(it?.snippet?.channelId)) continue
+      if (it.snippet?.liveBroadcastContent && it.snippet.liveBroadcastContent !== 'none') continue // Live/geplant
+      videos.push({
+        id: it.id,
+        title: String(it.snippet?.title ?? '').slice(0, 200),
+        channelId: it.snippet.channelId,
+        channelTitle: String(it.snippet?.channelTitle ?? '').slice(0, 120),
+        publishedAt: Date.parse(it.snippet?.publishedAt) || 0,
+        duration: parseDuration(it.contentDetails?.duration),
+        categoryId: Number(it.snippet?.categoryId) || 0,
+        thumb: safeThumb(it.snippet?.thumbnails?.medium?.url, 'i.ytimg.com'),
+        fromAllUploads: fromAll.has(it.id)
+      })
+    }
+  }
+  return videos.sort((a, b) => b.publishedAt - a.publishedAt)
+}
+
+// Zwischengespeicherte Videos aus dem Speicher prüfen
+export function sanitizeCache(raw: unknown): { at: number; key: string; videos: Video[] } | null {
+  const r = raw as Record<string, unknown> | null
+  if (!r || !Array.isArray(r.videos)) return null
+  const videos = (r.videos as any[]).filter(
+    v => v && VIDEO_ID_RE.test(v.id) && CHANNEL_ID_RE.test(v.channelId) && Number.isFinite(v.duration)
+  ).map(v => ({
+    id: v.id, title: String(v.title ?? '').slice(0, 200), channelId: v.channelId,
+    channelTitle: String(v.channelTitle ?? '').slice(0, 120), publishedAt: Number(v.publishedAt) || 0,
+    duration: Number(v.duration) || 0, categoryId: Number(v.categoryId) || 0,
+    thumb: safeThumb(v.thumb, 'i.ytimg.com'), fromAllUploads: v.fromAllUploads === true
+  }))
+  return { at: Number(r.at) || 0, key: String(r.key ?? ''), videos }
+}
