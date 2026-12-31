@@ -97,21 +97,53 @@ async function latestIds(channelId: string, longOnly: boolean, key: string): Pro
   return { ids: (d.items ?? []).map((i: any) => i?.contentDetails?.videoId).filter((x: unknown) => typeof x === 'string' && VIDEO_ID_RE.test(x)), all: true }
 }
 
-export async function fetchFeed(channels: Channel[], longOnly: boolean, key: string): Promise<Video[]> {
+export type FeedResult = { videos: Video[]; skipped: string[] }
+
+// Lädt mehrere Kanäle gleichzeitig (höchstens `limit` auf einmal)
+async function mapLimit<T, R>(items: T[], limit: number, fn: (x: T) => Promise<R>): Promise<R[]> {
+  const out: R[] = new Array(items.length)
+  let next = 0
+  const worker = async () => {
+    while (next < items.length) {
+      const i = next++
+      out[i] = await fn(items[i])
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker))
+  return out
+}
+
+export async function fetchFeed(channels: Channel[], longOnly: boolean, key: string): Promise<FeedResult> {
   const fromAll = new Set<string>()
   const ids: string[] = []
-  // nacheinander, um das Kontingent zu schonen und Fehler sauber zu melden
-  for (const ch of channels) {
-    const r = await latestIds(ch.id, longOnly, key)
+  const skipped: string[] = []
+  const results = await mapLimit(channels, 6, async ch => {
+    try {
+      return await latestIds(ch.id, longOnly, key)
+    } catch (e) {
+      // Kanal ohne Videos oder gelöscht: überspringen statt den ganzen Feed abzubrechen.
+      // Schlüssel- oder Kontingent-Fehler betreffen alle Kanäle und werden weitergegeben.
+      if (e instanceof ApiError && e.status === 404) {
+        skipped.push(ch.title || ch.handle || ch.id)
+        return { ids: [] as string[], all: false }
+      }
+      throw e
+    }
+  })
+  for (const r of results) {
     for (const id of r.ids) {
       if (r.all) fromAll.add(id)
       ids.push(id)
     }
   }
   const unique = [...new Set(ids)]
+  const chunks: string[][] = []
+  for (let i = 0; i < unique.length; i += 50) chunks.push(unique.slice(i, i + 50))
+  const pages = await mapLimit(chunks, 4, chunk =>
+    call('videos', { part: 'snippet,contentDetails', id: chunk.join(','), maxResults: '50' }, key)
+  )
   const videos: Video[] = []
-  for (let i = 0; i < unique.length; i += 50) {
-    const d = await call('videos', { part: 'snippet,contentDetails', id: unique.slice(i, i + 50).join(','), maxResults: '50' }, key)
+  for (const d of pages) {
     for (const it of d.items ?? []) {
       if (!VIDEO_ID_RE.test(it?.id) || !CHANNEL_ID_RE.test(it?.snippet?.channelId)) continue
       if (it.snippet?.liveBroadcastContent && it.snippet.liveBroadcastContent !== 'none') continue // Live/geplant
@@ -128,11 +160,11 @@ export async function fetchFeed(channels: Channel[], longOnly: boolean, key: str
       })
     }
   }
-  return videos.sort((a, b) => b.publishedAt - a.publishedAt)
+  return { videos: videos.sort((a, b) => b.publishedAt - a.publishedAt), skipped: skipped.slice(0, 50) }
 }
 
 // Zwischengespeicherte Videos aus dem Speicher prüfen
-export function sanitizeCache(raw: unknown): { at: number; key: string; videos: Video[] } | null {
+export function sanitizeCache(raw: unknown): { at: number; key: string; videos: Video[]; skipped: string[] } | null {
   const r = raw as Record<string, unknown> | null
   if (!r || !Array.isArray(r.videos)) return null
   const videos = (r.videos as any[]).filter(
@@ -143,5 +175,6 @@ export function sanitizeCache(raw: unknown): { at: number; key: string; videos: 
     duration: Number(v.duration) || 0, categoryId: Number(v.categoryId) || 0,
     thumb: safeThumb(v.thumb, 'i.ytimg.com'), fromAllUploads: v.fromAllUploads === true
   }))
-  return { at: Number(r.at) || 0, key: String(r.key ?? ''), videos }
+  const skipped = Array.isArray(r.skipped) ? (r.skipped as unknown[]).filter((x): x is string => typeof x === 'string').map(x => x.slice(0, 120)).slice(0, 50) : []
+  return { at: Number(r.at) || 0, key: String(r.key ?? ''), videos, skipped }
 }
