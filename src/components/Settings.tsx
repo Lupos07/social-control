@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import * as R from '../rules'
 import { API_KEY_RE } from '../storage'
+import * as S from '../storage'
 import { ApiError, findChannel } from '../youtube'
 import type { AppState } from '../App'
 
@@ -153,6 +154,12 @@ export default function SettingsView({ state, st, actions }: Props) {
         </button>
       </section>
 
+      <section className="card">
+        <h3>Empfehlungen</h3>
+        <p className="muted small">„Für dich“ lernt nur auf diesem Gerät aus den Videos, die du öffnest, wie lange du sie schaust und was du mit ✕ ausblendest.</p>
+        <button className="btn" onClick={() => { if (confirm('Alles Gelernte löschen?')) { S.resetProfile(); flash('Empfehlungen zurückgesetzt') } }}>Empfehlungen zurücksetzen</button>
+      </section>
+
       <p className="muted small center">Alle Einstellungen bleiben auf diesem Gerät. Social Control hat keinen Server und sammelt keine Daten.</p>
       {msg && <div className="toast">{msg}</div>}
     </div>
@@ -232,34 +239,71 @@ function ApiKeySection({ apiKey, onSave }: { apiKey: string; onSave: (k: string)
   )
 }
 
+// Ein Eintrag oder eine ganze Liste (pro Zeile, mit Leerzeichen oder Komma getrennt)
+export function parseEntries(text: string): string[] {
+  return [...new Set(text.split(/[\s,;]+/).map(x => x.trim()).filter(Boolean))].slice(0, 300)
+}
+
 function ChannelEditor({ apiKey, channels, onChange }: { apiKey: string; channels: R.Channel[]; onChange: (c: R.Channel[]) => void }) {
   const [val, setVal] = useState('')
   const [busy, setBusy] = useState(false)
+  const [progress, setProgress] = useState('')
   const [err, setErr] = useState('')
+  const [failed, setFailed] = useState<string[]>([])
+  const entries = parseEntries(val)
+
   async function add() {
     setErr('')
+    setFailed([])
     if (!apiKey) return setErr('Bitte zuerst oben den YouTube-Schlüssel eintragen.')
     setBusy(true)
-    try {
-      const ch = await findChannel(val, apiKey)
-      if (channels.some(c => c.id === ch.id)) setErr('Diesen Kanal hast du schon.')
-      else {
-        onChange([...channels, ch])
-        setVal('')
+    const found: R.Channel[] = []
+    const bad: string[] = []
+    let done = 0
+    let stop = ''
+    const queue = [...entries]
+    const worker = async () => {
+      while (queue.length && !stop) {
+        const e = queue.shift()!
+        try {
+          found.push(await findChannel(e, apiKey))
+        } catch (x) {
+          // Schlüssel- oder Kontingent-Probleme betreffen alle weiteren Einträge -> abbrechen
+          if (x instanceof ApiError && (x.status === 400 || x.status === 403)) stop = x.message
+          else bad.push(e)
+        }
+        done++
+        setProgress(`${done} / ${entries.length}`)
       }
-    } catch (e) {
-      setErr(e instanceof ApiError ? e.message : 'Fehler beim Suchen.')
-    } finally {
-      setBusy(false)
     }
+    await Promise.all([worker(), worker(), worker()])
+    const known = new Set(channels.map(c => c.id))
+    const fresh = found.filter(c => !known.has(c.id) && (known.add(c.id), true))
+    if (fresh.length) onChange([...channels, ...fresh])
+    setFailed(bad)
+    setErr(stop)
+    setProgress(fresh.length ? `${fresh.length} Kanal${fresh.length === 1 ? '' : 'e'} hinzugefügt – Speichern nicht vergessen.` : found.length ? 'Alle schon vorhanden.' : '')
+    setVal(bad.join('\n'))
+    setBusy(false)
   }
+
   return (
     <div>
-      <div className="row gap">
-        <input placeholder="@kurzgesagt oder Kanal-Link" value={val} onChange={e => setVal(e.target.value)} onKeyDown={e => e.key === 'Enter' && val.trim() && add()} />
-        <button className="btn" disabled={busy || !val.trim()} onClick={add}>{busy ? '…' : 'Hinzufügen'}</button>
-      </div>
+      <textarea
+        rows={entries.length > 1 ? 6 : 2}
+        placeholder={'@kurzgesagt oder Kanal-Link – auch eine ganze Liste, ein Eintrag pro Zeile'}
+        value={val}
+        onChange={e => setVal(e.target.value)}
+        spellCheck={false}
+        autoCapitalize="off"
+      />
+      <button className="btn block" disabled={busy || !entries.length} onClick={add}>
+        {busy ? `Suche … ${progress}` : entries.length > 1 ? `${entries.length} Kanäle hinzufügen` : 'Hinzufügen'}
+      </button>
+      {!busy && progress && <p className="muted small">{progress}</p>}
       {err && <p className="error small">{err}</p>}
+      {failed.length > 0 && <p className="error small">Nicht gefunden: {failed.join(', ')}. Sie stehen noch im Feld – prüfe sie oder kopiere den Kanal-Link aus YouTube.</p>}
+      <p className="muted small">{channels.length} Kanäle</p>
       <ul className="items">
         {channels.map(c => (
           <li key={c.id}>
