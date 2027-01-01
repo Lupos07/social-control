@@ -6,7 +6,7 @@ import type { Lib } from '../App'
 import VideoCard from './VideoCard'
 
 // Zwischenspeicher für diese Sitzung der App, damit ein Kanal nicht bei jedem Öffnen neu geladen wird
-const cache = new Map<string, { at: number; videos: Video[]; next: { token: string; all: boolean } | null }>()
+export const channelCache = new Map<string, { at: number; videos: Video[]; next: { token: string; all: boolean } | null }>()
 const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
 
 export default function Channels({ lib }: { lib: Lib }) {
@@ -44,7 +44,7 @@ export default function Channels({ lib }: { lib: Lib }) {
 }
 
 function ChannelPage({ channel, lib, onBack }: { channel: R.Channel; lib: Lib; onBack: () => void }) {
-  const hit = cache.get(channel.id)
+  const hit = channelCache.get(channel.id)
   const [videos, setVideos] = useState<Video[]>(hit?.videos ?? [])
   const [next, setNext] = useState(hit?.next ?? null)
   const [loading, setLoading] = useState(false)
@@ -61,7 +61,7 @@ function ChannelPage({ channel, lib, onBack }: { channel: R.Channel; lib: Lib; o
       const all = more ? [...videos, ...r.videos.filter(v => !videos.some(x => x.id === v.id))] : r.videos
       setVideos(all)
       setNext(r.next)
-      cache.set(channel.id, { at: Date.now(), videos: all, next: r.next })
+      channelCache.set(channel.id, { at: Date.now(), videos: all, next: r.next })
     } catch (e) {
       setError(e instanceof ApiError ? e.message : 'Fehler beim Laden.')
     } finally {
@@ -71,7 +71,7 @@ function ChannelPage({ channel, lib, onBack }: { channel: R.Channel; lib: Lib; o
   }
 
   useEffect(() => {
-    const c = cache.get(channel.id)
+    const c = channelCache.get(channel.id)
     if (!c || Date.now() - c.at > 30 * 60 * 1000) load(false)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [channel.id])

@@ -1,7 +1,7 @@
 # Social Control
 
 Eigene Web-App für YouTube: nur ausgewählte Creator, keine Shorts, eigene „Für dich“-Sortierung,
-Kanal-Übersicht, Playlists, Weiterschauen und ein Tagesbudget mit frei wählbaren Sitzungen. Läuft auf iPhone und Mac, ohne App Store und ohne Developer Mode.
+Suche, Kanal-Übersicht, Playlists, Weiterschauen und ein Tagesbudget mit frei wählbaren Sitzungen. Läuft auf iPhone und Mac, ohne App Store und ohne Developer Mode.
 
 **Adresse:** https://lupos07.github.io/social-control/
 
@@ -14,6 +14,7 @@ src/storage.ts                 lokaler Speicher auf dem Gerät
 src/recommend.ts               „Für dich“-Empfehlungen (lernt nur lokal)
 src/library.ts                 Fortschritt, Verlauf, Playlists (nur lokal)
 src/filter.ts                  alle Regeln an einer Stelle
+src/search.ts                  Suche (lokal auf dem Gerät; optional online nur in deinen Kanälen)
 src/components/                Abfrage, Feed + Player, Einstellungen
 ```
 

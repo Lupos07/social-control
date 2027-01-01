@@ -226,3 +226,14 @@ textarea { width: 100%; font: 14px/1.5 ui-monospace, Menlo, monospace; resize: v
 .pl-row span { display: flex; flex-direction: column; }
 .pl-row small { color: var(--muted); font-size: 12px; }
 .clamp1 { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+
+/* ---------- Suche auf der Startseite ---------- */
+.searchbar { position: relative; display: flex; align-items: center; max-width: 640px; margin: 0 auto 18px; }
+.searchbar input { width: 100%; padding: 13px 44px 13px 46px; border-radius: 999px; font-size: 16px; background: rgba(255, 255, 255, .05); border: 1px solid var(--line); }
+.searchbar input:focus { border-color: rgba(219, 163, 147, .65); background: rgba(255, 255, 255, .07); box-shadow: 0 0 0 4px rgba(219, 163, 147, .12); }
+.searchbar input::-webkit-search-cancel-button { -webkit-appearance: none; }
+.sicon { position: absolute; left: 17px; color: var(--muted); pointer-events: none; }
+.searchbar:focus-within .sicon { color: var(--accent); }
+.sclear { position: absolute; right: 8px; width: 30px; height: 30px; border-radius: 50%; border: 0; background: var(--glass-2); color: var(--muted); cursor: pointer; }
+.sclear:hover { color: var(--fg); }
+.feedhead p { margin: 0; }

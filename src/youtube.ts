@@ -197,6 +197,20 @@ async function videoDetails(ids: string[], key: string, fromAll: Set<string>): P
   return out
 }
 
+// Online-Suche bei YouTube (100 Einheiten) – es bleiben nur Videos der eigenen Creator übrig
+export async function searchYouTube(query: string, channelIds: Set<string>, key: string): Promise<Video[]> {
+  const q = query.trim().slice(0, 100)
+  if (!q) return []
+  const d = await call('search', { part: 'snippet', type: 'video', q, maxResults: '50', safeSearch: 'moderate' }, key)
+  const ids = (d.items ?? [])
+    .filter((i: any) => VIDEO_ID_RE.test(i?.id?.videoId) && channelIds.has(i?.snippet?.channelId))
+    .map((i: any) => i.id.videoId as string)
+  if (!ids.length) return []
+  const unique = [...new Set<string>(ids)]
+  // Herkunft unbekannt: wie „alle Uploads“ behandeln, damit kurze Videos (mögliche Shorts) gefiltert werden
+  return videoDetails(unique, key, new Set(unique))
+}
+
 // Alle Videos eines Kanals, seitenweise (50 pro Seite, neueste zuerst)
 export async function fetchChannelPage(
   channelId: string, longOnly: boolean, key: string, page?: { token: string; all: boolean }
