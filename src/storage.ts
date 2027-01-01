@@ -1,7 +1,7 @@
 // Lokaler Speicher. Alles bleibt auf diesem Gerät – es gibt keinen Server.
 import { sanitize, type Meta, type Settings } from './rules'
 
-const KEYS = { settings: 'sc.settings', usage: 'sc.usage', meta: 'sc.meta', apiKey: 'sc.apiKey', cache: 'sc.cache', profile: 'sc.profile', sort: 'sc.sort' } as const
+const KEYS = { settings: 'sc.settings', usage: 'sc.usage', meta: 'sc.meta', apiKey: 'sc.apiKey', cache: 'sc.cache', profile: 'sc.profile', sort: 'sc.sort', progress: 'sc.progress', playlists: 'sc.playlists' } as const
 
 function read(key: string): unknown {
   try {
@@ -52,6 +52,18 @@ export const storeSort = (m: SortMode) => write(KEYS.sort, m)
 export const resetProfile = () => {
   try {
     localStorage.removeItem(KEYS.profile)
+  } catch {
+    /* egal */
+  }
+}
+
+export const loadProgressRaw = (): unknown => read(KEYS.progress)
+export const storeProgress = (p: unknown) => write(KEYS.progress, p)
+export const loadPlaylistsRaw = (): unknown => read(KEYS.playlists)
+export const storePlaylists = (p: unknown) => write(KEYS.playlists, p)
+export const clearHistory = () => {
+  try {
+    localStorage.removeItem(KEYS.progress)
   } catch {
     /* egal */
   }

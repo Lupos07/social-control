@@ -13,12 +13,13 @@ type Props = {
     saveContent: (c: R.Settings['content']) => boolean
     saveApiKey: (k: string) => void
   }
+  onResetProfile: () => void
 }
 
 const DAYS: [number, string][] = [[1, 'Mo'], [2, 'Di'], [3, 'Mi'], [4, 'Do'], [5, 'Fr'], [6, 'Sa'], [0, 'So']]
 const clone = <T,>(x: T): T => JSON.parse(JSON.stringify(x))
 
-export default function SettingsView({ state, st, actions }: Props) {
+export default function SettingsView({ state, st, actions, onResetProfile }: Props) {
   const { settings, usage, meta, apiKey, now } = state
   const [limits, setLimits] = useState(() => clone(settings.limits))
   const [content, setContent] = useState(() => clone(settings.content))
@@ -78,7 +79,7 @@ export default function SettingsView({ state, st, actions }: Props) {
       {/* ---------- INHALTE ---------- */}
       <section className="card">
         <h3>Inhalte</h3>
-        <Lock text={!conEd.ok ? '🔒 Nur in den ersten 5 Minuten einer Nutzung änderbar.' : conEd.until ? `Noch ${R.formatTime((conEd.until - now) / 1000)} änderbar.` : ''} level={!conEd.ok ? 'locked' : conEd.until ? 'warn' : ''} />
+        <Lock text={!conEd.ok ? '🔒 Nur in den ersten 5 Minuten einer Sitzung änderbar.' : conEd.until ? `Noch ${R.formatTime((conEd.until - now) / 1000)} änderbar.` : ''} level={!conEd.ok ? 'locked' : conEd.until ? 'warn' : ''} />
         <fieldset disabled={!conEd.ok}>
           <Toggle label="Shorts ausblenden" checked={content.hideShorts} onChange={v => C(c => { c.hideShorts = v })} />
 
@@ -115,36 +116,32 @@ export default function SettingsView({ state, st, actions }: Props) {
       <section className="card">
         <h3>Limits</h3>
         <Lock
-          text={!limEd.ok ? '🔒 Limits wurden heute schon geändert. Wieder möglich ab morgen.' : limEd.free ? 'Solange die Nutzungen nicht begrenzt sind, kannst du frei ändern.' : 'Heute noch 1 Änderung möglich. Danach bis morgen gesperrt.'}
+          text={!limEd.ok ? '🔒 Limits wurden heute schon geändert. Wieder möglich ab morgen.' : limEd.free ? 'Solange das Tagesbudget aus ist, kannst du frei ändern.' : 'Heute noch 1 Änderung möglich. Danach bis morgen gesperrt.'}
           level={!limEd.ok ? 'locked' : limEd.free ? '' : 'warn'}
         />
         <fieldset disabled={!limEd.ok}>
-          <Toggle label="Nutzungen begrenzen" detail="Vor jeder Nutzung wirst du gefragt und wählst eine Dauer." checked={limits.enabled} onChange={v => L(l => { l.enabled = v })} />
+          <Toggle label="Tagesbudget aktiv" detail="Vor jeder Sitzung wählst du, wie lange du bleibst – das geht vom Tagesbudget ab." checked={limits.enabled} onChange={v => L(l => { l.enabled = v })} />
           <div className="seg">
             <button className={limits.mode === 'same' ? 'on' : ''} onClick={() => L(l => { l.mode = 'same' })}>Jeden Tag gleich</button>
             <button className={limits.mode === 'perDay' ? 'on' : ''} onClick={() => L(l => { l.mode = 'perDay' })}>Pro Wochentag</button>
           </div>
           {limits.mode === 'same' ? (
-            <div className="row gap wrap">
-              <Num label="Nutzungen pro Tag" value={limits.same.uses} min={0} max={20} onChange={v => L(l => { l.same.uses = v })} />
-              <Num label="Max. Minuten je Nutzung" value={limits.same.maxMinutes} min={1} max={240} onChange={v => L(l => { l.same.maxMinutes = v })} />
-            </div>
+            <Num label="Tagesbudget (Minuten)" value={limits.same.budget} min={5} max={1440} onChange={v => L(l => { l.same.budget = v })} />
           ) : (
             <table className="days">
-              <thead><tr><th>Tag</th><th>Limit</th><th>Nutzungen</th><th>Max. min</th></tr></thead>
+              <thead><tr><th>Tag</th><th>Limit</th><th>Budget (min)</th></tr></thead>
               <tbody>
                 {DAYS.map(([d, name]) => (
                   <tr key={d}>
                     <td>{name}</td>
                     <td><input type="checkbox" checked={limits.days[d].enabled} onChange={e => L(l => { l.days[d].enabled = e.target.checked })} /></td>
-                    <td><NumInput value={limits.days[d].uses} min={0} max={20} onChange={v => L(l => { l.days[d].uses = v })} /></td>
-                    <td><NumInput value={limits.days[d].maxMinutes} min={1} max={240} onChange={v => L(l => { l.days[d].maxMinutes = v })} /></td>
+                    <td><NumInput value={limits.days[d].budget} min={5} max={1440} onChange={v => L(l => { l.days[d].budget = v })} /></td>
                   </tr>
                 ))}
               </tbody>
             </table>
           )}
-          <Num label="Pause zwischen Nutzungen (min)" value={limits.pauseMinutes} min={0} max={1440} onChange={v => L(l => { l.pauseMinutes = v })} />
+          <Num label="Pause zwischen Sitzungen (min)" value={limits.pauseMinutes} min={0} max={1440} onChange={v => L(l => { l.pauseMinutes = v })} />
           <Toggle label="Nur Videos zeigen, die in die Restzeit passen" checked={limits.filterByDuration} onChange={v => L(l => { l.filterByDuration = v })} />
         </fieldset>
         <button className={'btn block ' + (confirmL ? 'danger' : 'primary')} disabled={!limEd.ok || !dirtyL} onClick={saveL}>
@@ -155,7 +152,7 @@ export default function SettingsView({ state, st, actions }: Props) {
       <section className="card">
         <h3>Empfehlungen</h3>
         <p className="muted small">„Für dich“ lernt nur auf diesem Gerät aus den Videos, die du öffnest, wie lange du sie schaust und was du mit ✕ ausblendest.</p>
-        <button className="btn" onClick={() => { if (confirm('Alles Gelernte löschen?')) { S.resetProfile(); flash('Empfehlungen zurückgesetzt') } }}>Empfehlungen zurücksetzen</button>
+        <button className="btn" onClick={() => { if (confirm('Alles Gelernte löschen?')) { S.resetProfile(); onResetProfile(); flash('Empfehlungen zurückgesetzt') } }}>Empfehlungen zurücksetzen</button>
       </section>
 
       <p className="muted small center">Alle Einstellungen bleiben auf diesem Gerät. Social Control hat keinen Server und sammelt keine Daten.</p>
@@ -167,8 +164,9 @@ export default function SettingsView({ state, st, actions }: Props) {
 function StatusLine({ st }: { st: R.Status }) {
   let t = 'Heute kein Limit.'
   if (st.limited) {
-    if (st.active) t = `Nutzung ${st.started} von ${st.uses} läuft – noch ${R.formatTime(st.remaining ?? 0)}.`
-    else t = `${st.usesLeft} von ${st.uses} Nutzungen heute übrig.`
+    const left = `${Math.floor(st.leftSec / 60)} von ${st.budget} Minuten heute übrig`
+    if (st.active) t = `Sitzung läuft – noch ${R.formatTime(st.remaining ?? 0)}. ${left}.`
+    else t = `${left}.`
   }
   return <p className="statusline">{t}</p>
 }

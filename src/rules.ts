@@ -1,7 +1,7 @@
 // Regeln, Nutzungen und Sperren für Social Control (YouTube).
 // Alles hier ist reine Logik ohne Oberfläche, damit sie sich gut testen lässt.
 
-export type DayCfg = { enabled: boolean; uses: number; maxMinutes: number }
+export type DayCfg = { enabled: boolean; budget: number } // Tagesbudget in Minuten
 
 export type Channel = { id: string; title: string; handle: string; thumb: string }
 
@@ -9,7 +9,7 @@ export type Settings = {
   limits: {
     enabled: boolean
     mode: 'same' | 'perDay'
-    same: { uses: number; maxMinutes: number }
+    same: { budget: number }
     days: Record<number, DayCfg> // 0 = Sonntag
     pauseMinutes: number
     filterByDuration: boolean
@@ -21,13 +21,8 @@ export type Settings = {
   }
 }
 
-export type Usage = {
-  date: string
-  started: number
-  pending: boolean
-  active: { start: number; end: number } | null
-  lastEnd: number
-}
+export type Session = { start: number; end: number }
+export type Usage = { date: string; sessions: Session[] }
 
 export type Meta = { limitsChangedDate: string }
 
@@ -47,22 +42,22 @@ export const CHANNEL_ID_RE = /^UC[A-Za-z0-9_-]{22}$/
 export const VIDEO_ID_RE = /^[A-Za-z0-9_-]{11}$/
 
 const DEFAULT_DAYS: Record<number, DayCfg> = {
-  0: { enabled: true, uses: 4, maxMinutes: 45 },
-  1: { enabled: true, uses: 3, maxMinutes: 20 },
-  2: { enabled: true, uses: 3, maxMinutes: 20 },
-  3: { enabled: true, uses: 3, maxMinutes: 20 },
-  4: { enabled: true, uses: 3, maxMinutes: 20 },
-  5: { enabled: true, uses: 3, maxMinutes: 30 },
-  6: { enabled: true, uses: 4, maxMinutes: 45 }
+  0: { enabled: true, budget: 180 },
+  1: { enabled: true, budget: 120 },
+  2: { enabled: true, budget: 120 },
+  3: { enabled: true, budget: 120 },
+  4: { enabled: true, budget: 120 },
+  5: { enabled: true, budget: 150 },
+  6: { enabled: true, budget: 180 }
 }
 
 export const DEFAULTS: Settings = {
   limits: {
     enabled: false,
     mode: 'same',
-    same: { uses: 3, maxMinutes: 30 },
+    same: { budget: 180 },
     days: DEFAULT_DAYS,
-    pauseMinutes: 30,
+    pauseMinutes: 15,
     filterByDuration: true
   },
   content: {
@@ -71,6 +66,8 @@ export const DEFAULTS: Settings = {
     channels: []
   }
 }
+
+export const MAX_SESSION_MIN = 240
 
 // ---------- Prüfung gespeicherter Daten ----------
 
@@ -83,20 +80,24 @@ const int = (x: unknown, min: number, max: number, d: number) => {
 }
 const str = (x: unknown, max: number) => (typeof x === 'string' ? x.slice(0, max) : '')
 
+// Tagesbudget lesen – ältere Versionen speicherten „Nutzungen × Minuten“, das rechnen wir um
+function budgetOf(x: AnyObj, d: number) {
+  if (x.budget !== undefined) return int(x.budget, 5, 1440, d)
+  const uses = Number(x.uses)
+  const max = Number(x.maxMinutes)
+  if (Number.isFinite(uses) && Number.isFinite(max)) return int(uses * max, 5, 1440, d)
+  return d
+}
+
 export function sanitize(raw: unknown): Settings {
   const r = obj(raw)
   const l = obj(r.limits)
   const c = obj(r.content)
-  const same = obj(l.same)
   const days: Record<number, DayCfg> = {}
   for (let d = 0; d <= 6; d++) {
     const dd = obj(obj(l.days)[d])
     const def = DEFAULT_DAYS[d]
-    days[d] = {
-      enabled: bool(dd.enabled, def.enabled),
-      uses: int(dd.uses, 0, 20, def.uses),
-      maxMinutes: int(dd.maxMinutes, 1, 240, def.maxMinutes)
-    }
+    days[d] = { enabled: bool(dd.enabled, def.enabled), budget: budgetOf(dd, def.budget) }
   }
   const cats = obj(c.categories)
   const channels = Array.isArray(c.channels) ? c.channels : []
@@ -104,9 +105,9 @@ export function sanitize(raw: unknown): Settings {
     limits: {
       enabled: bool(l.enabled, false),
       mode: l.mode === 'perDay' ? 'perDay' : 'same',
-      same: { uses: int(same.uses, 0, 20, 3), maxMinutes: int(same.maxMinutes, 1, 240, 30) },
+      same: { budget: budgetOf(obj(l.same), 180) },
       days,
-      pauseMinutes: int(l.pauseMinutes, 0, 1440, 30),
+      pauseMinutes: int(l.pauseMinutes, 0, 1440, 15),
       filterByDuration: bool(l.filterByDuration, true)
     },
     content: {
@@ -128,7 +129,7 @@ export function sanitize(raw: unknown): Settings {
           handle: str(ch.handle, 120),
           thumb: typeof ch.thumb === 'string' && ch.thumb.startsWith('https://yt3.ggpht.com/') ? ch.thumb : ''
         }))
-        .slice(0, 200)
+        .slice(0, 300)
     }
   }
 }
@@ -137,18 +138,17 @@ export const dateKey = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 
 export function normalizeUsage(u: unknown, now: number): Usage {
-  const fresh: Usage = { date: dateKey(new Date(now)), started: 0, pending: false, active: null, lastEnd: 0 }
+  const fresh: Usage = { date: dateKey(new Date(now)), sessions: [] }
   const r = obj(u)
   if (r.date !== fresh.date) return fresh
   const num = (x: unknown) => (Number.isFinite(Number(x)) ? Number(x) : 0)
-  const a = obj(r.active)
-  return {
-    date: fresh.date,
-    started: Math.max(0, Math.floor(num(r.started))),
-    pending: r.pending === true,
-    active: num(a.end) > num(a.start) ? { start: num(a.start), end: num(a.end) } : null,
-    lastEnd: num(r.lastEnd)
-  }
+  const raw = Array.isArray(r.sessions) ? r.sessions : r.active ? [r.active] : [] // ältere Versionen: nur „active“
+  const sessions = raw
+    .map(obj)
+    .map(x => ({ start: num(x.start), end: num(x.end) }))
+    .filter(x => x.start > 0 && x.end > x.start && x.end - x.start <= MAX_SESSION_MIN * 60000 + 1000)
+    .slice(-100)
+  return { date: fresh.date, sessions }
 }
 
 // ---------- Status ----------
@@ -156,45 +156,46 @@ export function normalizeUsage(u: unknown, now: number): Usage {
 export function dayConfig(s: Settings, now: number) {
   const l = s.limits
   if (!l.enabled) return null
-  if (l.mode === 'same') return { uses: l.same.uses, maxMinutes: l.same.maxMinutes }
+  if (l.mode === 'same') return { budget: l.same.budget }
   const d = l.days[new Date(now).getDay()]
-  return d && d.enabled ? { uses: d.uses, maxMinutes: d.maxMinutes } : null
+  return d && d.enabled ? { budget: d.budget } : null
 }
 
 export type Status =
   | { limited: false }
   | {
       limited: true
-      uses: number
-      maxMinutes: number
-      started: number
-      usesLeft: number
+      budget: number // Minuten heute
+      leftSec: number // noch übrig heute (laufende Sitzung schon abgezogen, soweit verbraucht)
       active: boolean
-      reason?: 'ask' | 'pickDuration' | 'pause' | 'dayDone'
+      reason?: 'pick' | 'pause' | 'dayDone'
+      maxPick?: number // längste wählbare Sitzung in Minuten
       start?: number
       end?: number
-      remaining?: number
+      remaining?: number // Restzeit der laufenden Sitzung in Sekunden
       pauseRemaining?: number
       justEnded?: boolean
     }
+
+const usedMs = (u: Usage, now: number) => u.sessions.reduce((a, x) => a + Math.max(0, Math.min(x.end, now) - x.start), 0)
 
 export function status(s: Settings, uRaw: unknown, now: number): Status {
   const day = dayConfig(s, now)
   if (!day) return { limited: false }
   const u = normalizeUsage(uRaw, now)
-  const base = { limited: true as const, uses: day.uses, maxMinutes: day.maxMinutes, started: u.started, usesLeft: Math.max(0, day.uses - u.started) }
-  if (u.pending) return { ...base, active: false, reason: 'pickDuration' }
-  if (u.active && now < u.active.end) {
-    return { ...base, active: true, start: u.active.start, end: u.active.end, remaining: (u.active.end - now) / 1000 }
-  }
-  const lastEnd = Math.max(u.lastEnd, u.active ? u.active.end : 0)
-  if (base.usesLeft <= 0) return { ...base, active: false, reason: 'dayDone' }
+  const leftSec = Math.max(0, day.budget * 60 - usedMs(u, now) / 1000)
+  const base = { limited: true as const, budget: day.budget, leftSec }
+  const act = u.sessions.find(x => x.start <= now && now < x.end)
+  if (act) return { ...base, active: true, start: act.start, end: act.end, remaining: (act.end - now) / 1000 }
+  const maxPick = Math.min(MAX_SESSION_MIN, Math.floor(leftSec / 60))
+  if (maxPick < 1) return { ...base, active: false, reason: 'dayDone' }
+  const lastEnd = u.sessions.reduce((a, x) => (x.end <= now ? Math.max(a, x.end) : a), 0)
   const pauseEnd = lastEnd + s.limits.pauseMinutes * 60000
   if (lastEnd && now < pauseEnd) return { ...base, active: false, reason: 'pause', pauseRemaining: (pauseEnd - now) / 1000 }
-  return { ...base, active: false, reason: 'ask', justEnded: !!lastEnd && now - lastEnd < 10 * 60000 }
+  return { ...base, active: false, reason: 'pick', maxPick, justEnded: !!lastEnd && now - lastEnd < 10 * 60000 }
 }
 
-// Inhalte: frei, solange keine Limits gelten – sonst nur in den ersten 5 Minuten einer Nutzung
+// Inhalte: frei, solange keine Limits gelten – sonst nur in den ersten 5 Minuten einer Sitzung
 export function contentEditable(s: Settings, u: unknown, now: number): { ok: boolean; until?: number } {
   const st = status(s, u, now)
   if (!st.limited) return { ok: true }
@@ -211,25 +212,19 @@ export function limitsEditable(s: Settings, meta: Meta, now: number): { ok: bool
 
 // ---------- Aktionen (geben neuen Zustand zurück oder null, wenn nicht erlaubt) ----------
 
-export function startUse(s: Settings, uRaw: unknown, now: number): Usage | null {
-  const st = status(s, uRaw, now)
-  if (!st.limited || st.reason !== 'ask') return null
-  const u = normalizeUsage(uRaw, now)
-  return { ...u, started: u.started + 1, pending: true, active: null }
-}
-
-export function pickDuration(s: Settings, uRaw: unknown, minutes: number, now: number): Usage | null {
+// Sitzung mit gewählter Dauer starten – die Zeit läuft ab jetzt vom Tagesbudget
+export function startSession(s: Settings, uRaw: unknown, minutes: number, now: number): Usage | null {
   const st = status(s, uRaw, now)
   const m = Math.round(minutes)
-  if (!st.limited || st.reason !== 'pickDuration' || !Number.isFinite(m) || m < 1 || m > st.maxMinutes) return null
+  if (!st.limited || st.reason !== 'pick' || !Number.isFinite(m) || m < 1 || m > (st.maxPick ?? 0)) return null
   const u = normalizeUsage(uRaw, now)
-  return { ...u, pending: false, active: { start: now, end: now + m * 60000 } }
+  return { ...u, sessions: [...u.sessions, { start: now, end: now + m * 60000 }] }
 }
 
-export function endUse(uRaw: unknown, now: number): Usage {
+// Früher beenden: Die nicht genutzte Zeit bleibt im Tagesbudget
+export function endSession(uRaw: unknown, now: number): Usage {
   const u = normalizeUsage(uRaw, now)
-  if (u.active && now < u.active.end) return { ...u, active: { ...u.active, end: now }, lastEnd: now }
-  return u
+  return { ...u, sessions: u.sessions.map(x => (x.start <= now && now < x.end ? { ...x, end: now } : x)) }
 }
 
 export function saveLimits(s: Settings, meta: Meta, next: Settings['limits'], now: number): { settings: Settings; meta: Meta } | null {

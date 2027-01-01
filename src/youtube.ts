@@ -163,18 +163,72 @@ export async function fetchFeed(channels: Channel[], longOnly: boolean, key: str
   return { videos: videos.sort((a, b) => b.publishedAt - a.publishedAt), skipped: skipped.slice(0, 50) }
 }
 
+// Ein einzelnes gespeichertes Video prüfen (für Cache, Verlauf und Playlists)
+export function sanitizeVideo(v: any): Video | null {
+  if (!v || !VIDEO_ID_RE.test(v.id) || !CHANNEL_ID_RE.test(v.channelId) || !Number.isFinite(Number(v.duration))) return null
+  return {
+    id: v.id, title: String(v.title ?? '').slice(0, 200), channelId: v.channelId,
+    channelTitle: String(v.channelTitle ?? '').slice(0, 120), publishedAt: Number(v.publishedAt) || 0,
+    duration: Math.max(0, Number(v.duration) || 0), categoryId: Number(v.categoryId) || 0,
+    thumb: safeThumb(v.thumb, 'i.ytimg.com'), fromAllUploads: v.fromAllUploads === true
+  }
+}
+
+async function videoDetails(ids: string[], key: string, fromAll: Set<string>): Promise<Video[]> {
+  const out: Video[] = []
+  for (let i = 0; i < ids.length; i += 50) {
+    const d = await call('videos', { part: 'snippet,contentDetails', id: ids.slice(i, i + 50).join(','), maxResults: '50' }, key)
+    for (const it of d.items ?? []) {
+      if (!VIDEO_ID_RE.test(it?.id) || !CHANNEL_ID_RE.test(it?.snippet?.channelId)) continue
+      if (it.snippet?.liveBroadcastContent && it.snippet.liveBroadcastContent !== 'none') continue
+      out.push({
+        id: it.id,
+        title: String(it.snippet?.title ?? '').slice(0, 200),
+        channelId: it.snippet.channelId,
+        channelTitle: String(it.snippet?.channelTitle ?? '').slice(0, 120),
+        publishedAt: Date.parse(it.snippet?.publishedAt) || 0,
+        duration: parseDuration(it.contentDetails?.duration),
+        categoryId: Number(it.snippet?.categoryId) || 0,
+        thumb: safeThumb(it.snippet?.thumbnails?.medium?.url, 'i.ytimg.com'),
+        fromAllUploads: fromAll.has(it.id)
+      })
+    }
+  }
+  return out
+}
+
+// Alle Videos eines Kanals, seitenweise (50 pro Seite, neueste zuerst)
+export async function fetchChannelPage(
+  channelId: string, longOnly: boolean, key: string, page?: { token: string; all: boolean }
+): Promise<{ videos: Video[]; next: { token: string; all: boolean } | null }> {
+  const suffix = channelId.slice(2)
+  let all = page ? page.all : !longOnly
+  const params = (pl: string) => ({ part: 'contentDetails', playlistId: pl, maxResults: '50', ...(page ? { pageToken: page.token } : {}) })
+  let d: any
+  try {
+    d = await call('playlistItems', params((all ? 'UU' : 'UULF') + suffix), key)
+  } catch (e) {
+    if (!(e instanceof ApiError) || e.status !== 404) throw e
+    if (all) return { videos: [], next: null } // Kanal ohne Videos
+    all = true
+    try {
+      d = await call('playlistItems', params('UU' + suffix), key)
+    } catch (e2) {
+      if (e2 instanceof ApiError && e2.status === 404) return { videos: [], next: null }
+      throw e2
+    }
+  }
+  const ids = (d.items ?? []).map((i: any) => i?.contentDetails?.videoId).filter((x: unknown) => typeof x === 'string' && VIDEO_ID_RE.test(x))
+  const videos = await videoDetails(ids, key, all ? new Set(ids) : new Set())
+  const token = typeof d.nextPageToken === 'string' && /^[A-Za-z0-9_-]{1,100}$/.test(d.nextPageToken) ? d.nextPageToken : ''
+  return { videos: videos.sort((a, b) => b.publishedAt - a.publishedAt), next: token ? { token, all } : null }
+}
+
 // Zwischengespeicherte Videos aus dem Speicher prüfen
 export function sanitizeCache(raw: unknown): { at: number; key: string; videos: Video[]; skipped: string[] } | null {
   const r = raw as Record<string, unknown> | null
   if (!r || !Array.isArray(r.videos)) return null
-  const videos = (r.videos as any[]).filter(
-    v => v && VIDEO_ID_RE.test(v.id) && CHANNEL_ID_RE.test(v.channelId) && Number.isFinite(v.duration)
-  ).map(v => ({
-    id: v.id, title: String(v.title ?? '').slice(0, 200), channelId: v.channelId,
-    channelTitle: String(v.channelTitle ?? '').slice(0, 120), publishedAt: Number(v.publishedAt) || 0,
-    duration: Number(v.duration) || 0, categoryId: Number(v.categoryId) || 0,
-    thumb: safeThumb(v.thumb, 'i.ytimg.com'), fromAllUploads: v.fromAllUploads === true
-  }))
+  const videos = (r.videos as any[]).map(sanitizeVideo).filter((v): v is Video => v !== null)
   const skipped = Array.isArray(r.skipped) ? (r.skipped as unknown[]).filter((x): x is string => typeof x === 'string').map(x => x.slice(0, 120)).slice(0, 50) : []
   return { at: Number(r.at) || 0, key: String(r.key ?? ''), videos, skipped }
 }
