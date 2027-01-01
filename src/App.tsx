@@ -14,6 +14,7 @@ import PlaylistSheet from './components/PlaylistSheet'
 import SettingsView from './components/Settings'
 
 type Tab = 'home' | 'channels' | 'library' | 'settings'
+const TABS: [Tab, string][] = [['home', 'Start'], ['channels', 'Kanäle'], ['library', 'Bibliothek'], ['settings', 'Einstellungen']]
 
 export type AppState = {
   settings: R.Settings
@@ -158,7 +159,8 @@ export default function App() {
       <div className="shell">
         <div className="gate">
           <div className="card center">
-            <h2>Bis später 👋</h2>
+            <img className="hero-icon" src={`${import.meta.env.BASE_URL}logo-96.png`} alt="" />
+            <h2>Bis später</h2>
             <p className="muted">Es wurde keine Zeit verbraucht. Du kannst die App jetzt schließen.</p>
             <button className="btn" onClick={() => setLeft(false)}>Doch zurück</button>
           </div>
@@ -175,7 +177,16 @@ export default function App() {
   return (
     <div className="shell">
       <header className="top">
-        <div className="brand">Social Control</div>
+        <button className="logo" onClick={() => go('home')} aria-label="Social Control – Start">
+          <img src={`${import.meta.env.BASE_URL}logo-96.png`} alt="" />
+        </button>
+        <nav className="nav" aria-label="Bereiche">
+          {TABS.map(([t, label]) => (
+            <button key={t} className={tab === t ? 'on' : ''} aria-current={tab === t ? 'page' : undefined} onClick={() => go(t)}>
+              {label}
+            </button>
+          ))}
+        </nav>
         <StatusPill st={st} />
       </header>
 
@@ -232,12 +243,6 @@ export default function App() {
         />
       )}
 
-      <nav className="tabs">
-        <button className={tab === 'home' ? 'on' : ''} onClick={() => go('home')}>⌂<span>Start</span></button>
-        <button className={tab === 'channels' ? 'on' : ''} onClick={() => go('channels')}>☰<span>Kanäle</span></button>
-        <button className={tab === 'library' ? 'on' : ''} onClick={() => go('library')}>▤<span>Bibliothek</span></button>
-        <button className={tab === 'settings' ? 'on' : ''} onClick={() => go('settings')}>⚙︎<span>Einstellungen</span></button>
-      </nav>
     </div>
   )
 }

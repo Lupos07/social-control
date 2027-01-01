@@ -18,6 +18,7 @@ export default function Gate({ st, actions, onSettings }: Props) {
     return (
       <div className="gate">
         <div className="card center">
+          <img className="hero-icon" src={`${import.meta.env.BASE_URL}logo-96.png`} alt="" />
           <h2>{st.reason === 'dayDone' ? 'Für heute ist Schluss' : 'Pause'}</h2>
           <p className="muted">
             {st.reason === 'dayDone'
@@ -40,6 +41,7 @@ export default function Gate({ st, actions, onSettings }: Props) {
   return (
     <div className="gate">
       <div className="card center">
+        <img className="hero-icon" src={`${import.meta.env.BASE_URL}logo-96.png`} alt="" />
         <h2>{st.justEnded ? 'Deine Zeit ist um' : 'Wie lange willst du bleiben?'}</h2>
         <p className="muted">
           {budgetText} Die gewählte Zeit geht von deinem Tagesbudget ab. Beendest du früher, bekommst du den Rest zurück.
