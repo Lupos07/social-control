@@ -288,7 +288,7 @@ src/
 
 - Diese App nutzt die **YouTube API Services**. Mit der Nutzung stimmst du den [YouTube-Nutzungsbedingungen](https://www.youtube.com/t/terms) zu. Es gilt die [Datenschutzerklärung von Google](https://www.google.com/policies/privacy).
 - Wer eine eigene Version betreibt, ist für deren Betrieb selbst verantwortlich, insbesondere für die Einhaltung der [YouTube API Services Terms of Service](https://developers.google.com/youtube/terms/api-services-terms-of-service) und der [Developer Policies](https://developers.google.com/youtube/terms/developer-policies).
-- Machst du deine Version öffentlich für andere zugänglich, können je nach Land weitere Pflichten gelten, in Deutschland zum Beispiel eine Impressumspflicht. Dies ist keine Rechtsberatung.
+- Machst du deine Version öffentlich für andere zugänglich, können je nach Land weitere Pflichten gelten, in Deutschland zum Beispiel eine Impressumspflicht. Angaben ohne Gewähr.
 - YouTube ist eine Marke von Google LLC. Dieses Projekt steht in keiner Verbindung zu Google oder YouTube.
 
 ## Entstehung
