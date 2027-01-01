@@ -1,0 +1,168 @@
+/* Farbschemata. Jedes Schema setzt dieselben Variablen; styles.css nutzt nur diese.
+   Die Selektoren gelten für jedes Element mit data-theme – so zeigen auch die
+   Vorschau-Kacheln in den Einstellungen ihr eigenes Schema. */
+
+/* ============ Dunkle Schemata ============ */
+:root, [data-theme="nacht"] {
+  --scheme: dark;
+  --bg: #05060f; --fg: #f4f0f1;
+  --muted: rgba(244, 240, 241, .58); --faint: rgba(244, 240, 241, .38); --nav-fg: rgba(244, 240, 241, .78);
+  --line: rgba(255, 255, 255, .09); --line-2: rgba(255, 255, 255, .16);
+  --glass: rgba(255, 255, 255, .045); --glass-2: rgba(255, 255, 255, .075); --soft: rgba(255, 255, 255, .035);
+  --field: rgba(255, 255, 255, .04); --field-2: rgba(255, 255, 255, .065); --placeholder: rgba(255, 255, 255, .05); --toggle-off: rgba(255, 255, 255, .14);
+  --accent: #dba393; --accent-2: #f3b9a2; --accent-ink: #140d14;
+  --grad: linear-gradient(135deg, #fec7a5 0%, #f59a8a 55%, #e0688a 100%);
+  --glow: #e0688a; --danger: #e0688a; --error: #ff9db4;
+  --warn: rgba(240, 180, 90, .16); --stop: rgba(224, 104, 138, .16);
+  --sheet: #12111f; --dim: rgba(2, 3, 8, .6); --arc: rgba(255, 255, 255, .05);
+  --backdrop:
+    radial-gradient(70% 65% at 108% 108%, rgba(186, 30, 112, .85) 0%, rgba(120, 32, 98, .55) 28%, rgba(87, 31, 81, .28) 50%, transparent 74%),
+    radial-gradient(45% 45% at 100% 0%, rgba(13, 18, 69, .75) 0%, transparent 70%),
+    radial-gradient(50% 40% at 0% 100%, rgba(20, 18, 42, .9) 0%, transparent 70%),
+    #05060f;
+}
+
+[data-theme="ozean"] {
+  --scheme: dark;
+  --bg: #03111a; --fg: #eaf4f6;
+  --muted: rgba(234, 244, 246, .6); --faint: rgba(234, 244, 246, .4); --nav-fg: rgba(234, 244, 246, .78);
+  --line: rgba(160, 230, 240, .1); --line-2: rgba(160, 230, 240, .18);
+  --glass: rgba(150, 230, 240, .045); --glass-2: rgba(150, 230, 240, .08); --soft: rgba(150, 230, 240, .035);
+  --field: rgba(150, 230, 240, .045); --field-2: rgba(150, 230, 240, .07); --placeholder: rgba(150, 230, 240, .06); --toggle-off: rgba(255, 255, 255, .14);
+  --accent: #6fd6c9; --accent-2: #94e6dc; --accent-ink: #042320;
+  --grad: linear-gradient(135deg, #b5f5e6 0%, #5cc9d6 55%, #3a7fd8 100%);
+  --glow: #2fa9cf; --danger: #ef6f7a; --error: #ff9aa4;
+  --warn: rgba(240, 190, 90, .15); --stop: rgba(239, 111, 122, .16);
+  --sheet: #0a1d27; --dim: rgba(1, 6, 10, .6); --arc: rgba(160, 230, 240, .05);
+  --backdrop:
+    radial-gradient(70% 65% at 108% 108%, rgba(22, 130, 170, .75) 0%, rgba(18, 90, 130, .45) 30%, rgba(12, 55, 90, .25) 52%, transparent 74%),
+    radial-gradient(45% 45% at 100% 0%, rgba(10, 50, 80, .7) 0%, transparent 70%),
+    radial-gradient(50% 40% at 0% 100%, rgba(6, 40, 45, .85) 0%, transparent 70%),
+    #03111a;
+}
+
+[data-theme="wald"] {
+  --scheme: dark;
+  --bg: #060d09; --fg: #eef3ec;
+  --muted: rgba(238, 243, 236, .6); --faint: rgba(238, 243, 236, .4); --nav-fg: rgba(238, 243, 236, .78);
+  --line: rgba(200, 240, 200, .09); --line-2: rgba(200, 240, 200, .17);
+  --glass: rgba(200, 240, 200, .04); --glass-2: rgba(200, 240, 200, .075); --soft: rgba(200, 240, 200, .035);
+  --field: rgba(200, 240, 200, .04); --field-2: rgba(200, 240, 200, .065); --placeholder: rgba(200, 240, 200, .05); --toggle-off: rgba(255, 255, 255, .14);
+  --accent: #a9d69c; --accent-2: #c2e6b5; --accent-ink: #0b1a0d;
+  --grad: linear-gradient(135deg, #e3f4b8 0%, #93d3a0 55%, #3e9c7e 100%);
+  --glow: #4cab7f; --danger: #e8776b; --error: #ffa096;
+  --warn: rgba(230, 190, 90, .15); --stop: rgba(232, 119, 107, .16);
+  --sheet: #0f1a13; --dim: rgba(2, 6, 3, .6); --arc: rgba(200, 240, 200, .05);
+  --backdrop:
+    radial-gradient(70% 65% at 108% 108%, rgba(40, 125, 85, .7) 0%, rgba(30, 90, 62, .45) 30%, rgba(22, 60, 44, .25) 52%, transparent 74%),
+    radial-gradient(45% 45% at 100% 0%, rgba(30, 50, 25, .6) 0%, transparent 70%),
+    radial-gradient(50% 40% at 0% 100%, rgba(14, 30, 20, .9) 0%, transparent 70%),
+    #060d09;
+}
+
+[data-theme="violett"] {
+  --scheme: dark;
+  --bg: #090617; --fg: #f1eefb;
+  --muted: rgba(241, 238, 251, .6); --faint: rgba(241, 238, 251, .4); --nav-fg: rgba(241, 238, 251, .78);
+  --line: rgba(210, 195, 255, .1); --line-2: rgba(210, 195, 255, .18);
+  --glass: rgba(210, 195, 255, .045); --glass-2: rgba(210, 195, 255, .08); --soft: rgba(210, 195, 255, .035);
+  --field: rgba(210, 195, 255, .045); --field-2: rgba(210, 195, 255, .07); --placeholder: rgba(210, 195, 255, .06); --toggle-off: rgba(255, 255, 255, .14);
+  --accent: #bba8ff; --accent-2: #d0c2ff; --accent-ink: #140e2c;
+  --grad: linear-gradient(135deg, #f3c9ff 0%, #a88bff 55%, #5a6bff 100%);
+  --glow: #8a68ff; --danger: #f06f9a; --error: #ffa3c0;
+  --warn: rgba(240, 190, 90, .15); --stop: rgba(240, 111, 154, .16);
+  --sheet: #151029; --dim: rgba(3, 2, 10, .6); --arc: rgba(210, 195, 255, .05);
+  --backdrop:
+    radial-gradient(70% 65% at 108% 108%, rgba(112, 60, 230, .75) 0%, rgba(80, 45, 180, .45) 30%, rgba(55, 35, 130, .25) 52%, transparent 74%),
+    radial-gradient(45% 45% at 100% 0%, rgba(40, 25, 100, .7) 0%, transparent 70%),
+    radial-gradient(50% 40% at 0% 100%, rgba(25, 15, 55, .9) 0%, transparent 70%),
+    #090617;
+}
+
+[data-theme="glut"] {
+  --scheme: dark;
+  --bg: #0e0806; --fg: #f8efe8;
+  --muted: rgba(248, 239, 232, .6); --faint: rgba(248, 239, 232, .4); --nav-fg: rgba(248, 239, 232, .78);
+  --line: rgba(255, 220, 190, .09); --line-2: rgba(255, 220, 190, .17);
+  --glass: rgba(255, 220, 190, .04); --glass-2: rgba(255, 220, 190, .075); --soft: rgba(255, 220, 190, .035);
+  --field: rgba(255, 220, 190, .04); --field-2: rgba(255, 220, 190, .065); --placeholder: rgba(255, 220, 190, .05); --toggle-off: rgba(255, 255, 255, .14);
+  --accent: #f3a766; --accent-2: #f8bf88; --accent-ink: #211107;
+  --grad: linear-gradient(135deg, #ffd99c 0%, #f59d5b 55%, #df5a3e 100%);
+  --glow: #e0703f; --danger: #e35d4f; --error: #ff9f8f;
+  --warn: rgba(240, 190, 90, .16); --stop: rgba(227, 93, 79, .17);
+  --sheet: #1c120d; --dim: rgba(8, 4, 2, .6); --arc: rgba(255, 220, 190, .05);
+  --backdrop:
+    radial-gradient(70% 65% at 108% 108%, rgba(200, 75, 30, .72) 0%, rgba(150, 55, 25, .45) 30%, rgba(95, 35, 18, .25) 52%, transparent 74%),
+    radial-gradient(45% 45% at 100% 0%, rgba(60, 30, 15, .6) 0%, transparent 70%),
+    radial-gradient(50% 40% at 0% 100%, rgba(35, 18, 10, .9) 0%, transparent 70%),
+    #0e0806;
+}
+
+[data-theme="oled"] {
+  --scheme: dark;
+  --bg: #000000; --fg: #f2f2f2;
+  --muted: rgba(242, 242, 242, .56); --faint: rgba(242, 242, 242, .36); --nav-fg: rgba(242, 242, 242, .72);
+  --line: rgba(255, 255, 255, .1); --line-2: rgba(255, 255, 255, .2);
+  --glass: rgba(255, 255, 255, .04); --glass-2: rgba(255, 255, 255, .08); --soft: rgba(255, 255, 255, .04);
+  --field: rgba(255, 255, 255, .05); --field-2: rgba(255, 255, 255, .08); --placeholder: rgba(255, 255, 255, .06); --toggle-off: rgba(255, 255, 255, .16);
+  --accent: #ecebe6; --accent-2: #ffffff; --accent-ink: #000000;
+  --grad: linear-gradient(135deg, #ffffff 0%, #b8b8b8 100%);
+  --glow: #8a8a8a; --danger: #ff6b6b; --error: #ff9b9b;
+  --warn: rgba(255, 200, 100, .14); --stop: rgba(255, 107, 107, .15);
+  --sheet: #111111; --dim: rgba(0, 0, 0, .7); --arc: rgba(255, 255, 255, .04);
+  --backdrop: #000000;
+}
+
+/* ============ Helle Schemata ============ */
+[data-theme="weiss"] {
+  --scheme: light;
+  --bg: #ffffff; --fg: #111111;
+  --muted: rgba(17, 17, 17, .58); --faint: rgba(17, 17, 17, .4); --nav-fg: rgba(17, 17, 17, .68);
+  --line: rgba(0, 0, 0, .09); --line-2: rgba(0, 0, 0, .18);
+  --glass: rgba(0, 0, 0, .025); --glass-2: rgba(0, 0, 0, .05); --soft: rgba(0, 0, 0, .03);
+  --field: rgba(0, 0, 0, .035); --field-2: #ffffff; --placeholder: rgba(0, 0, 0, .06); --toggle-off: rgba(0, 0, 0, .16);
+  --accent: #1a1a1a; --accent-2: #000000; --accent-ink: #ffffff;
+  --grad: linear-gradient(135deg, #5a5a5a 0%, #111111 100%);
+  --glow: #7a7a7a; --danger: #d11f3a; --error: #b3142c;
+  --warn: rgba(230, 160, 30, .16); --stop: rgba(209, 31, 58, .1);
+  --sheet: #ffffff; --dim: rgba(0, 0, 0, .28); --arc: rgba(0, 0, 0, .04);
+  --backdrop: #ffffff;
+}
+
+[data-theme="himmel"] {
+  --scheme: light;
+  --bg: #eff3fb; --fg: #131a2c;
+  --muted: rgba(19, 26, 44, .6); --faint: rgba(19, 26, 44, .4); --nav-fg: rgba(19, 26, 44, .72);
+  --line: rgba(30, 45, 90, .1); --line-2: rgba(30, 45, 90, .2);
+  --glass: rgba(255, 255, 255, .6); --glass-2: rgba(255, 255, 255, .85); --soft: rgba(255, 255, 255, .55);
+  --field: rgba(255, 255, 255, .7); --field-2: #ffffff; --placeholder: rgba(30, 45, 90, .07); --toggle-off: rgba(30, 45, 90, .18);
+  --accent: #3358d4; --accent-2: #2747b5; --accent-ink: #ffffff;
+  --grad: linear-gradient(135deg, #cbd9ff 0%, #8ea6ff 55%, #3358d4 100%);
+  --glow: #4a6ae0; --danger: #c93b4e; --error: #b42b3e;
+  --warn: rgba(220, 160, 40, .16); --stop: rgba(201, 59, 78, .12);
+  --sheet: #f8faff; --dim: rgba(15, 20, 40, .3); --arc: rgba(30, 45, 90, .06);
+  --backdrop:
+    radial-gradient(65% 60% at 108% 108%, rgba(140, 160, 255, .5) 0%, rgba(190, 175, 255, .3) 35%, transparent 72%),
+    radial-gradient(45% 45% at 100% 0%, rgba(200, 230, 255, .8) 0%, transparent 70%),
+    radial-gradient(50% 40% at 0% 100%, rgba(215, 222, 240, .8) 0%, transparent 70%),
+    #eff3fb;
+}
+
+[data-theme="rose"] {
+  --scheme: light;
+  --bg: #fbf0f2; --fg: #2a141c;
+  --muted: rgba(42, 20, 28, .6); --faint: rgba(42, 20, 28, .4); --nav-fg: rgba(42, 20, 28, .72);
+  --line: rgba(90, 30, 50, .1); --line-2: rgba(90, 30, 50, .2);
+  --glass: rgba(255, 255, 255, .55); --glass-2: rgba(255, 255, 255, .82); --soft: rgba(255, 255, 255, .5);
+  --field: rgba(255, 255, 255, .65); --field-2: #ffffff; --placeholder: rgba(90, 30, 50, .07); --toggle-off: rgba(90, 30, 50, .18);
+  --accent: #b22f6a; --accent-2: #982558; --accent-ink: #ffffff;
+  --grad: linear-gradient(135deg, #fec7a5 0%, #f08a9c 55%, #b22f6a 100%);
+  --glow: #d0487e; --danger: #c0392b; --error: #b0261e;
+  --warn: rgba(220, 150, 40, .16); --stop: rgba(178, 47, 106, .12);
+  --sheet: #fff8f9; --dim: rgba(40, 15, 25, .3); --arc: rgba(90, 30, 50, .06);
+  --backdrop:
+    radial-gradient(65% 60% at 108% 108%, rgba(236, 110, 160, .45) 0%, rgba(245, 160, 175, .28) 35%, transparent 72%),
+    radial-gradient(45% 45% at 100% 0%, rgba(255, 215, 190, .65) 0%, transparent 70%),
+    radial-gradient(50% 40% at 0% 100%, rgba(240, 215, 225, .8) 0%, transparent 70%),
+    #fbf0f2;
+}

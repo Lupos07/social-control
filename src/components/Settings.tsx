@@ -4,6 +4,7 @@ import { API_KEY_RE } from '../storage'
 import * as S from '../storage'
 import { ApiError, findChannel } from '../youtube'
 import type { AppState } from '../App'
+import { THEMES, loadTheme, setTheme } from '../theme'
 
 type Props = {
   state: AppState
@@ -149,6 +150,8 @@ export default function SettingsView({ state, st, actions, onResetProfile }: Pro
         </button>
       </section>
 
+      <ThemePicker />
+
       <section className="card">
         <h3>Empfehlungen</h3>
         <p className="muted small">„Für dich“ lernt nur auf diesem Gerät aus den Videos, die du öffnest, wie lange du sie schaust und was du mit ✕ ausblendest.</p>
@@ -158,6 +161,31 @@ export default function SettingsView({ state, st, actions, onResetProfile }: Pro
       <p className="muted small center">Alle Einstellungen bleiben auf diesem Gerät. Social Control hat keinen Server und sammelt keine Daten.</p>
       {msg && <div className="toast">{msg}</div>}
     </div>
+  )
+}
+
+function ThemePicker() {
+  const [cur, setCur] = useState(loadTheme)
+  const pick = (id: string) => { setTheme(id); setCur(id) }
+  const group = (light: boolean) => (
+    <div className="themes">
+      {THEMES.filter(t => t.light === light).map(t => (
+        <button key={t.id} data-theme={t.id} className={'theme' + (t.id === cur ? ' on' : '')} onClick={() => pick(t.id)} aria-pressed={t.id === cur}>
+          <span className="tprev" aria-hidden="true"><i /><b /><em /></span>
+          <span className="tname">{t.name}</span>
+        </button>
+      ))}
+    </div>
+  )
+  return (
+    <section className="card">
+      <h3>Darstellung</h3>
+      <p className="muted small">Nur die Farben – das kannst du jederzeit ändern.</p>
+      <h4>Dunkel</h4>
+      {group(false)}
+      <h4>Hell</h4>
+      {group(true)}
+    </section>
   )
 }
 
