@@ -5,7 +5,7 @@ import * as S from '../storage'
 import { ApiError, findChannel } from '../youtube'
 import type { AppState } from '../App'
 import { THEMES, loadTheme, setTheme } from '../theme'
-import { GOOGLE_PRIVACY, YT_TERMS } from './Legal'
+import DataSection, { type DataActions } from './DataSection'
 
 type Props = {
   state: AppState
@@ -15,13 +15,14 @@ type Props = {
     saveContent: (c: R.Settings['content']) => boolean
     saveApiKey: (k: string) => void
   }
+  dataActions: DataActions
   onResetProfile: () => void
 }
 
 const DAYS: [number, string][] = [[1, 'Mo'], [2, 'Di'], [3, 'Mi'], [4, 'Do'], [5, 'Fr'], [6, 'Sa'], [0, 'So']]
 const clone = <T,>(x: T): T => JSON.parse(JSON.stringify(x))
 
-export default function SettingsView({ state, st, actions, onResetProfile }: Props) {
+export default function SettingsView({ state, st, actions, dataActions, onResetProfile }: Props) {
   const { settings, usage, meta, apiKey, now } = state
   const [limits, setLimits] = useState(() => clone(settings.limits))
   const [content, setContent] = useState(() => clone(settings.content))
@@ -155,11 +156,13 @@ export default function SettingsView({ state, st, actions, onResetProfile }: Pro
 
       <section className="card">
         <h3>Empfehlungen</h3>
-        <p className="muted small">„Für dich“ lernt nur auf diesem Gerät aus den Videos, die du öffnest, wie lange du sie schaust und was du mit ✕ ausblendest.</p>
+        <p className="muted small">„Für dich“ bildet auf diesem Gerät ein Nutzungsprofil aus den Videos, die du öffnest, wie lange du sie schaust und was du mit ✕ ausblendest.</p>
         <button className="btn" onClick={() => { if (confirm('Alles Gelernte löschen?')) { S.resetProfile(); onResetProfile(); flash('Empfehlungen zurückgesetzt') } }}>Empfehlungen zurücksetzen</button>
       </section>
 
-      <p className="muted small center">Alle Einstellungen bleiben auf diesem Gerät. Social Control hat keinen Server und sammelt keine Daten.</p>
+      <DataSection actions={dataActions} />
+
+      <p className="muted small center">Die Beschränkungen in dieser App stammen von Social Control, nicht von YouTube.</p>
       {msg && <div className="toast">{msg}</div>}
     </div>
   )
@@ -252,13 +255,12 @@ function ApiKeySection({ apiKey, onSave }: { apiKey: string; onSave: (k: string)
         </div>
       ) : (
         <>
-          <p className="muted small">Wird nur auf diesem Gerät gespeichert. Schränke den Schlüssel in Google Cloud auf diese Website und die YouTube Data API ein.</p>
+          <p className="muted small">Wird nur in diesem Browser gespeichert und bei Abrufen an Google gesendet. Schränke den Schlüssel in Google Cloud auf diese Website und die YouTube Data API ein.</p>
           <div className="row gap">
             <input type="password" autoComplete="off" spellCheck={false} placeholder="API-Schlüssel einfügen" value={val} onChange={e => setVal(e.target.value)} />
             <button className="btn primary" disabled={!valid} onClick={() => { onSave(val.trim()); setEdit(false) }}>Speichern</button>
           </div>
           {val && !valid && <p className="error small">Das sieht nicht wie ein Google-API-Schlüssel aus.</p>}
-          <p className="muted small">Mit dem Speichern und der Nutzung stimmst du den <a className="link" href={YT_TERMS} target="_blank" rel="noopener noreferrer">YouTube-Nutzungsbedingungen</a> zu. Es gilt die <a className="link" href={GOOGLE_PRIVACY} target="_blank" rel="noopener noreferrer">Google-Datenschutzerklärung</a>.</p>
         </>
       )}
     </section>
@@ -334,7 +336,7 @@ function ChannelEditor({ apiKey, channels, onChange }: { apiKey: string; channel
         {channels.map(c => (
           <li key={c.id}>
             {c.thumb && <img src={c.thumb} alt="" referrerPolicy="no-referrer" />}
-            <span><b>{c.title}</b><small>{c.handle}</small></span>
+            <span><b>{c.title || 'Kanal wird neu geladen'}</b><small>{c.handle || c.id}</small></span>
             <button className="btn small" onClick={() => onChange(channels.filter(x => x.id !== c.id))}>Entfernen</button>
           </li>
         ))}

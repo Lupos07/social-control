@@ -3,8 +3,12 @@ import * as R from './rules'
 import * as S from './storage'
 import * as L from './library'
 import { makeFilter, type Verdict } from './filter'
+import * as T from './retention'
+import * as B from './backup'
 import { decay, recordDislike, recordWatch, sanitizeProfile, type Profile } from './recommend'
-import type { Video } from './youtube'
+import { refreshChannels, refreshVideos, sanitizeCache, type Video } from './youtube'
+import { loadTheme, setTheme } from './theme'
+import Consent from './components/Consent'
 import Gate from './components/Gate'
 import Feed from './components/Feed'
 import Channels from './components/Channels'
@@ -43,7 +47,24 @@ export type Lib = {
   clearHistory: () => void
 }
 
+// Ohne Zustimmung startet die App nicht: kein Abruf, keine Bilder, nichts wird gespeichert.
 export default function App() {
+  const [consent, setConsent] = useState(S.hasConsent)
+
+  // In einem anderen Tab widerrufen oder alles gelöscht: auch hier von vorn beginnen
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if ((e.key === S.CONSENT_KEY && e.newValue === null) || e.key === null) location.reload()
+    }
+    window.addEventListener('storage', onStorage)
+    return () => window.removeEventListener('storage', onStorage)
+  }, [])
+
+  if (!consent) return <Consent onAccept={() => { S.giveConsent(); setConsent(true); window.scrollTo(0, 0) }} />
+  return <Main onRevoke={() => { S.revokeConsent(); setConsent(false); window.scrollTo(0, 0) }} />
+}
+
+function Main({ onRevoke }: { onRevoke: () => void }) {
   const [tab, setTab] = useState<Tab>('home')
   const [settings, setSettings] = useState<R.Settings>(S.loadSettings)
   const [usage, setUsage] = useState<unknown>(S.loadUsage)
@@ -75,6 +96,64 @@ export default function App() {
       document.removeEventListener('visibilitychange', vis)
     }
   }, [])
+
+  // Speicherfristen einhalten: beim Start, nach dem Import und danach stündlich.
+  // Erst Fälliges neu laden, dann löschen, was trotzdem zu alt ist (z. B. ohne Internet).
+  const [maintain, setMaintain] = useState(0)
+  useEffect(() => {
+    let stop = false
+    const setChannels = (f: (c: R.Channel[]) => R.Channel[]) =>
+      setSettings(prev => {
+        const next = { ...prev, content: { ...prev.content, channels: f(prev.content.channels) } }
+        S.storeSettings(next)
+        return next
+      })
+    const changeProgress = (f: (p: Record<string, L.Progress>) => Record<string, L.Progress>) =>
+      setProgress(prev => {
+        const next = f(prev)
+        S.storeProgress(next)
+        return next
+      })
+    const changePlaylists = (f: (p: L.Playlist[]) => L.Playlist[]) =>
+      setPlaylists(prev => {
+        const next = f(prev)
+        S.storePlaylists(next)
+        return next
+      })
+    const run = async () => {
+      const t = Date.now()
+      const vids = T.dueVideoIds(L.sanitizeProgress(S.loadProgressRaw()), L.sanitizePlaylists(S.loadPlaylistsRaw()), t)
+      const chans = T.dueChannelIds(S.loadSettings().content.channels, t)
+      if (apiKey && chans.length) {
+        const r = await refreshChannels(chans, apiKey)
+        if (stop) return
+        setChannels(c => T.renewChannels(c, r))
+      }
+      if (apiKey && vids.length) {
+        const r = await refreshVideos(vids, apiKey)
+        if (stop) return
+        changeProgress(p => T.renewProgress(p, r))
+        changePlaylists(p => T.renewPlaylists(p, r))
+      }
+      const end = Date.now()
+      setChannels(c => T.purgeChannels(c, end))
+      changeProgress(p => T.purgeProgress(p, end))
+      changePlaylists(p => T.purgePlaylists(p, end))
+      setProfile(prev => {
+        const next = T.purgeProfile(decay(prev, end), end)
+        S.storeProfile(next)
+        return next
+      })
+      if (!sanitizeCache(S.loadCache(), end)) S.storeCache(null)
+      S.storeUsage(R.normalizeUsage(S.loadUsage(), end)) // Sitzungen früherer Tage entfernen
+    }
+    run()
+    const h = setInterval(run, 60 * 60 * 1000)
+    return () => {
+      stop = true
+      clearInterval(h)
+    }
+  }, [apiKey, maintain])
 
   const st = R.status(settings, usage, now)
   const sessionOpen = !st.limited || st.active
@@ -112,7 +191,7 @@ export default function App() {
   const lib: Lib = {
     settings, apiKey, progress, playlists, profile, filter,
     play: v => {
-      if (filter(v) === 'tooLong') return // passt nicht mehr in die Restzeit
+      if (['tooLong', 'stale'].includes(filter(v))) return // passt nicht in die Restzeit oder Länge unbekannt
       setPlaying({ v, start: L.resumeAt(progress[v.id]) })
     },
     addTo: v => setSheet(v),
@@ -150,6 +229,53 @@ export default function App() {
     saveApiKey: (k: string) => {
       S.storeApiKey(k)
       setApiKey(k)
+    }
+  }
+
+  const dataActions = {
+    exportData: () => B.buildBackup({ settings, playlists, progress, profile, theme: loadTheme() }),
+    importData: (text: string): string[] => {
+      const b = B.parseBackup(text)
+      const t = Date.now()
+      const out: string[] = []
+      let s = settings
+      let m = meta
+      // Sperren gelten auch für den Import, sonst ließen sich die Limits damit umgehen
+      const content = R.saveContent(s, usage, { ...b.settings.content, channels: B.mergeChannels(s.content.channels, b.settings.content.channels) }, t)
+      if (content) {
+        s = content
+        out.push(`Kanäle und Filter übernommen (jetzt ${s.content.channels.length} Kanäle).`)
+      } else out.push('Kanäle und Filter nicht übernommen: nur in den ersten 5 Minuten einer Sitzung änderbar.')
+      if (JSON.stringify(s.limits) !== JSON.stringify(b.settings.limits)) {
+        const r = R.saveLimits(s, m, b.settings.limits, t)
+        if (r) {
+          s = r.settings
+          m = r.meta
+          out.push('Limits übernommen.')
+        } else out.push('Limits nicht übernommen: heute schon geändert, morgen wieder möglich.')
+      }
+      S.storeSettings(s)
+      S.storeMeta(m)
+      setSettings(s)
+      setMeta(m)
+      savePlaylists(B.mergePlaylists(playlists, b.playlists))
+      const pr = B.mergeProgress(progress, b.progress)
+      S.storeProgress(pr)
+      setProgress(pr)
+      out.push(`${b.playlists.length} ${b.playlists.length === 1 ? 'Playlist' : 'Playlists'} und ${Object.keys(b.progress).length} Verlaufseinträge ergänzt.`)
+      if (B.isEmptyProfile(profile) && !B.isEmptyProfile(b.profile)) {
+        saveProfile(b.profile)
+        out.push('Empfehlungsprofil übernommen.')
+      }
+      setTheme(b.theme)
+      if (!apiKey) out.push('Trage jetzt noch deinen API-Schlüssel ein, damit Titel und Bilder geladen werden.')
+      setMaintain(x => x + 1) // Titel und Bilder gleich nachladen
+      return out
+    },
+    revokeConsent: onRevoke,
+    wipeAll: () => {
+      S.wipeAll()
+      location.reload()
     }
   }
 
@@ -196,7 +322,7 @@ export default function App() {
         {tab === 'legal' ? (
           <Legal onBack={() => go('home')} />
         ) : tab === 'settings' ? (
-          <SettingsView state={state} st={st} actions={actions} onResetProfile={() => setProfile(sanitizeProfile(null))} />
+          <SettingsView state={state} st={st} actions={actions} dataActions={dataActions} onResetProfile={() => setProfile(sanitizeProfile(null))} />
         ) : !sessionOpen ? (
           <Gate st={st} actions={actions} onSettings={() => go('settings')} />
         ) : playing ? (

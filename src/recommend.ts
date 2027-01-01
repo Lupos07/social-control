@@ -6,8 +6,8 @@
 //  - ein Bonus für neue Videos,
 //  - Abwechslung zwischen Kanälen,
 //  - ein langsames Vergessen alter Vorlieben (ca. 3 % pro Tag).
-import { CHANNEL_ID_RE, VIDEO_ID_RE } from './rules'
-import type { Video } from './youtube'
+import { CHANNEL_ID_RE, VIDEO_ID_RE } from './rules.ts'
+import type { Video } from './youtube.ts'
 
 export type Profile = {
   channels: Record<string, number>
@@ -83,8 +83,11 @@ export function decay(p: Profile, now = Date.now()): Profile {
   return { ...p, channels: scale(p.channels), cats: scale(p.cats), words: scale(p.words), decayAt: p.decayAt + days * DAY }
 }
 
+// Nur eigene Einträge lesen: Ein Titelwort wie „constructor“ träfe sonst auf eine eingebaute Objekt-Funktion
+const get = (m: Record<string, number>, k: string) => (Object.hasOwn(m, k) ? m[k] : 0)
+
 function add(m: Record<string, number>, k: string, v: number) {
-  m[k] = Math.max(-50, Math.min(50, (m[k] ?? 0) + v))
+  m[k] = Math.max(-50, Math.min(50, get(m, k) + v))
 }
 
 // Du hast ein Video geöffnet und `seconds` lang angesehen.
@@ -123,10 +126,10 @@ function rng(seed: number) {
 const soft = (x: number) => Math.sign(x) * Math.log1p(Math.abs(x)) // große Werte abflachen
 
 export function score(p: Profile, v: Video, now: number, rand: number): number {
-  const ch = soft(p.channels[v.channelId] ?? 0)
-  const cat = soft(p.cats[String(v.categoryId)] ?? 0)
+  const ch = soft(get(p.channels, v.channelId))
+  const cat = soft(get(p.cats, String(v.categoryId)))
   let kw = 0
-  for (const w of keywords(v.title)) kw += p.words[w] ?? 0
+  for (const w of keywords(v.title)) kw += get(p.words, w)
   const topic = soft(kw)
   const ageDays = Math.max(0, (now - v.publishedAt) / DAY)
   const fresh = Math.exp(-ageDays / 10) // neue Videos bekommen einen Schub

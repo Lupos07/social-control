@@ -17,6 +17,7 @@ export default function Library({ lib }: { lib: Lib }) {
   return (
     <div>
       <h2>Bibliothek</h2>
+      {recent.stale > 0 && <p className="muted small">{recent.stale} {recent.stale === 1 ? 'Eintrag erscheint' : 'Einträge erscheinen'} wieder, sobald die Titel neu von YouTube geladen sind.</p>}
 
       <h3>Weiterschauen</h3>
       {cont.shown.length ? (
@@ -60,8 +61,8 @@ export default function Library({ lib }: { lib: Lib }) {
 function PlaylistPage({ id, lib, onBack }: { id: string; lib: Lib; onBack: () => void }) {
   const p = lib.playlists.find(x => x.id === id)!
   const [name, setName] = useState(p.name)
-  const { shown, tooLong } = applyFilter(p.items, lib.filter)
-  const hidden = p.items.length - shown.length - tooLong
+  const { shown, tooLong, stale } = applyFilter(p.items, lib.filter)
+  const hidden = p.items.length - shown.length - tooLong - stale
   return (
     <div>
       <button className="btn small" onClick={onBack}>← Bibliothek</button>
@@ -72,6 +73,7 @@ function PlaylistPage({ id, lib, onBack }: { id: string; lib: Lib; onBack: () =>
       <p className="muted small">
         {p.items.length} {p.items.length === 1 ? "Video" : "Videos"}
         {tooLong > 0 && ` · ${tooLong} passen nicht mehr in deine Restzeit`}
+        {stale > 0 && ` · ${stale} werden neu geladen`}
         {hidden > 0 && ` · ${hidden} durch deine Filter ausgeblendet`}
       </p>
       <div className="grid">

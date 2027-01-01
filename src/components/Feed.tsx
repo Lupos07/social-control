@@ -84,11 +84,12 @@ export default function Feed({ lib, apiKey, onSettings }: { lib: Lib; apiKey: st
     for (const p of Object.values(lib.progress)) corpus.push(p.v)
     for (const p of lib.playlists) corpus.push(...p.items)
     if (online && online.q === debounced) corpus.unshift(...online.videos)
-    const local = searchLocal(corpus, debounced)
+    const known = corpus.filter(v => v.title)
+    const local = searchLocal(known, debounced)
     // Online-Treffer zuerst, danach lokale (ohne Doppelte)
     const onl = online && online.q === debounced ? online.videos.map(v => v.id) : []
     const order = [...new Set([...onl, ...local.map(v => v.id)])]
-    const byId = new Map(corpus.map(v => [v.id, v]))
+    const byId = new Map(known.map(v => [v.id, v]))
     return applyFilter(order.map(id => byId.get(id)!).filter(v => !hiddenIds.has(v.id)), lib.filter)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [debounced, videos, online, lib.progress, lib.playlists, lib.filter, hiddenIds])
@@ -132,7 +133,7 @@ export default function Feed({ lib, apiKey, onSettings }: { lib: Lib; apiKey: st
       <div className="feed">
         {searchBox}
         <div className="feedhead">
-          <p className="muted small">{results.shown.length} {results.shown.length === 1 ? 'Treffer' : 'Treffer'} für „{debounced}“{onlineDone ? ' (inkl. YouTube)' : ''}</p>
+          <p className="muted small">{results.shown.length} {results.shown.length === 1 ? 'Treffer' : 'Treffer'} für „{debounced}“{onlineDone ? ' (inkl. YouTube, von Social Control auf deine Kanäle gefiltert)' : ''}</p>
           {!onlineDone && (
             <button className="btn small" disabled={searching} onClick={searchOnline} title="Kostet 100 von 10.000 Tageseinheiten">
               {searching ? 'Sucht …' : 'In deinen Kanälen auf YouTube suchen'}

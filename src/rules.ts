@@ -3,7 +3,7 @@
 
 export type DayCfg = { enabled: boolean; budget: number } // Tagesbudget in Minuten
 
-export type Channel = { id: string; title: string; handle: string; thumb: string }
+export type Channel = { id: string; title: string; handle: string; thumb: string; fetchedAt: number }
 
 export type Settings = {
   limits: {
@@ -69,6 +69,20 @@ export const DEFAULTS: Settings = {
 
 export const MAX_SESSION_MIN = 240
 
+// ---------- Alter der von YouTube geladenen Daten ----------
+// Die YouTube-Richtlinien erlauben das Speichern höchstens 30 Tage, danach: neu laden oder löschen.
+// Wir laden schon nach 25 Tagen neu, damit ein paar Tage ohne Internet nicht stören.
+
+export const DAY_MS = 86400000
+export const REFRESH_AFTER_MS = 25 * DAY_MS
+export const API_MAX_AGE_MS = 30 * DAY_MS
+
+// Zeitpunkt des letzten Abrufs. Fehlt er (ältere Version, Import), gilt der Eintrag als fällig.
+export function stampOf(x: unknown, now: number): number {
+  const n = Number(x)
+  return Number.isFinite(n) && n > 0 ? Math.min(n, now) : now - REFRESH_AFTER_MS
+}
+
 // ---------- Prüfung gespeicherter Daten ----------
 
 type AnyObj = Record<string, unknown>
@@ -89,7 +103,7 @@ function budgetOf(x: AnyObj, d: number) {
   return d
 }
 
-export function sanitize(raw: unknown): Settings {
+export function sanitize(raw: unknown, now = Date.now()): Settings {
   const r = obj(raw)
   const l = obj(r.limits)
   const c = obj(r.content)
@@ -127,7 +141,8 @@ export function sanitize(raw: unknown): Settings {
           id: ch.id as string,
           title: str(ch.title, 120),
           handle: str(ch.handle, 120),
-          thumb: typeof ch.thumb === 'string' && ch.thumb.startsWith('https://yt3.ggpht.com/') ? ch.thumb : ''
+          thumb: typeof ch.thumb === 'string' && ch.thumb.startsWith('https://yt3.ggpht.com/') ? ch.thumb : '',
+          fetchedAt: stampOf(ch.fetchedAt, now)
         }))
         .slice(0, 300)
     }

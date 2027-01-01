@@ -1,7 +1,7 @@
-// Lokaler Speicher. Alles bleibt auf diesem Gerät – es gibt keinen Server.
-import { sanitize, type Meta, type Settings } from './rules'
+// Lokaler Speicher dieses Browsers – Social Control hat keinen eigenen Server.
+import { sanitize, type Meta, type Settings } from './rules.ts'
 
-const KEYS = { settings: 'sc.settings', usage: 'sc.usage', meta: 'sc.meta', apiKey: 'sc.apiKey', cache: 'sc.cache', profile: 'sc.profile', sort: 'sc.sort', progress: 'sc.progress', playlists: 'sc.playlists' } as const
+const KEYS = { settings: 'sc.settings', usage: 'sc.usage', meta: 'sc.meta', apiKey: 'sc.apiKey', cache: 'sc.cache', profile: 'sc.profile', sort: 'sc.sort', progress: 'sc.progress', playlists: 'sc.playlists', consent: 'sc.consent' } as const
 
 function read(key: string): unknown {
   try {
@@ -64,6 +64,33 @@ export const storePlaylists = (p: unknown) => write(KEYS.playlists, p)
 export const clearHistory = () => {
   try {
     localStorage.removeItem(KEYS.progress)
+  } catch {
+    /* egal */
+  }
+}
+
+// ---------- Zustimmung ----------
+// Ändert sich die Datenschutzerklärung wesentlich, hier die Version erhöhen: Dann wird neu gefragt.
+export const CONSENT_VERSION = '2027-01'
+export const CONSENT_KEY = KEYS.consent
+export function hasConsent(): boolean {
+  const c = read(KEYS.consent) as Record<string, unknown> | null
+  return c?.version === CONSENT_VERSION
+}
+export const giveConsent = (now = Date.now()) => write(KEYS.consent, { version: CONSENT_VERSION, at: now })
+export const revokeConsent = () => {
+  try {
+    localStorage.removeItem(KEYS.consent)
+  } catch {
+    /* egal */
+  }
+}
+
+// ---------- Alles löschen ----------
+// Entfernt alles, was Social Control gespeichert hat. Andere Projekte unter derselben Adresse bleiben unberührt.
+export function wipeAll() {
+  try {
+    for (const k of Object.keys(localStorage)) if (k.startsWith('sc.')) localStorage.removeItem(k)
   } catch {
     /* egal */
   }

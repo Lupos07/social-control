@@ -237,3 +237,27 @@ textarea { width: 100%; font: 14px/1.5 ui-monospace, Menlo, monospace; resize: v
 .legal strong { color: var(--fg); font-weight: 600; }
 .legal ul { padding-left: 20px; margin: 8px 0; }
 .legal li { margin: 4px 0; }
+
+/* ---------- Zustimmung & Datenfluss-Tabelle ---------- */
+.consent .card { max-width: 560px; }
+.consent .points { padding-left: 20px; margin: 14px 0; }
+.consent .points li { margin: 8px 0; color: var(--muted); }
+.consent strong { color: var(--fg); font-weight: 600; }
+.agree { display: flex; gap: 12px; align-items: flex-start; margin: 18px 0 4px; font-size: 14px; cursor: pointer; }
+.agree input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--accent); cursor: pointer; }
+.legal { max-width: 1080px; margin: 0 auto; }
+.legal .card > p, .legal .card > ul { max-width: 72ch; }
+.flows { width: 100%; border-collapse: collapse; font-size: 13px; line-height: 1.45; }
+.flows th, .flows td { text-align: left; vertical-align: top; padding: 10px 12px 10px 0; border-top: 1px solid var(--line); overflow-wrap: break-word; }
+.flows td { color: var(--muted); }
+.flows thead th { border-top: 0; color: var(--muted); font-size: 12px; font-weight: 600; }
+.flows tbody th { font-weight: 600; width: 19%; }
+/* Schmal: jede Zeile wird zu einem Block mit Beschriftungen */
+@media (max-width: 860px) {
+  .flows, .flows tbody, .flows tr, .flows th, .flows td { display: block; width: auto; }
+  .flows thead { display: none; }
+  .flows tr { border-top: 1px solid var(--line); padding: 14px 0; }
+  .flows tbody th { border: 0; padding: 0 0 6px; font-size: 15px; width: auto; }
+  .flows td { border: 0; padding: 3px 0; display: grid; grid-template-columns: 112px 1fr; gap: 10px; }
+  .flows td::before { content: attr(data-label); color: var(--fg); font-weight: 500; }
+}

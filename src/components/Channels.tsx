@@ -31,8 +31,8 @@ export default function Channels({ lib }: { lib: Lib }) {
         {list.map(c => (
           <li key={c.id}>
             <button onClick={() => setOpen(c)}>
-              {c.thumb ? <img src={c.thumb} alt="" referrerPolicy="no-referrer" /> : <span className="avatar">{c.title.slice(0, 1)}</span>}
-              <span><b>{c.title}</b><small>{c.handle}</small></span>
+              {c.thumb ? <img src={c.thumb} alt="" referrerPolicy="no-referrer" /> : <span className="avatar">{c.title.slice(0, 1) || '?'}</span>}
+              <span><b>{c.title || 'Kanal wird neu geladen'}</b><small>{c.handle}</small></span>
               <span className="chev">›</span>
             </button>
           </li>
@@ -84,7 +84,7 @@ function ChannelPage({ channel, lib, onBack }: { channel: R.Channel; lib: Lib; o
       <button className="btn small" onClick={onBack}>← Alle Kanäle</button>
       <div className="chhead">
         {channel.thumb && <img src={channel.thumb} alt="" referrerPolicy="no-referrer" />}
-        <div><h2>{channel.title}</h2><span className="muted small">{channel.handle}</span></div>
+        <div><h2>{channel.title || 'Kanal'}</h2><span className="muted small">{channel.handle}</span></div>
       </div>
       {error && <p className="error">{error}</p>}
       {tooLong > 0 && <p className="muted small">{tooLong} {tooLong === 1 ? 'Video passt' : 'Videos passen'} nicht mehr in deine Restzeit.</p>}

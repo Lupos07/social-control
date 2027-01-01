@@ -1,6 +1,6 @@
 // Suche: zuerst lokal über alle bekannten Videos, optional online in den eigenen Kanälen.
-import { categoryName } from './rules'
-import type { Video } from './youtube'
+import { categoryName } from './rules.ts'
+import type { Video } from './youtube.ts'
 
 // Kleinschreibung, ohne Akzente/Umlaut-Punkte, nur Buchstaben/Ziffern
 export const normalize = (s: string) =>

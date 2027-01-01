@@ -6,7 +6,7 @@
 
 <p align="center">
   <strong>YouTube bewusst nutzen: nur ausgewählte Kanäle, keine Shorts, ein festes Tagesbudget.</strong><br>
-  Eine Web-App ohne Server, ohne Konto und ohne Tracking. Alle Daten bleiben auf deinem Gerät.
+  Eine Web-App ohne eigenen Server, ohne Konto und ohne Tracking.
 </p>
 
 <p align="center">
@@ -49,6 +49,7 @@ Die App läuft im Browser und lässt sich auf iPhone, Android, Mac und PC wie ei
 | **Kategorien-Filter** | Bestimmte YouTube-Kategorien ausblenden oder nur bestimmte erlauben. |
 | **Selbstbindung** | Limits sind nur einmal pro Tag änderbar, Inhalte nur in den ersten 5 Minuten einer Sitzung. Das verhindert spontanes Aufweichen. |
 | **9 Farbschemata** | Sechs dunkle und drei helle Designs, jederzeit umschaltbar. |
+| **Deine Daten** | Export und Import für den Umzug auf ein anderes Gerät (ohne API-Schlüssel), vollständiges Löschen mit einem Knopf. |
 
 <p align="center">
   <img src="docs/themes.jpg" alt="Die neun Farbschemata" width="100%">
@@ -60,6 +61,17 @@ Die App läuft im Browser und lässt sich auf iPhone, Android, Mac und PC wie ei
 2. Diese Zeit wird von deinem Tagesbudget abgezogen. Angezeigt werden nur Videos, die in die Sitzung passen.
 3. Beendest du die Sitzung früher, werden die ungenutzten Minuten deinem Budget gutgeschrieben.
 4. Ist das Tagesbudget aufgebraucht, ist die App bis zum nächsten Tag gesperrt.
+
+### Grenzen der Selbstbindung
+
+Social Control hilft dir, eigene Vorsätze einzuhalten. Es ist **keine technische Sperre und keine Kindersicherung.** Die Limits lassen sich umgehen, zum Beispiel so:
+
+- Website-Daten oder in der App „Alle Daten löschen“: Danach beginnt alles von vorn, auch das Tagesbudget.
+- Ein anderer Browser, ein anderes Gerät oder ein privates Fenster hat eigene Limits.
+- Die Uhrzeit des Geräts verstellen.
+- YouTube direkt öffnen. Die App kann andere Apps und Websites nicht sperren.
+
+Wer eine verlässliche Sperre braucht, sollte zusätzlich Funktionen des Betriebssystems nutzen, etwa **Bildschirmzeit** (iPhone, Mac) oder **Digital Wellbeing** (Android).
 
 ---
 
@@ -124,7 +136,7 @@ Die App ruft Kanal- und Videodaten über die offizielle **YouTube Data API v3** 
 
 **4.4 Schlüssel absichern (wichtig)**
 
-Schränke den Schlüssel so ein, dass er nur auf deiner Website und nur für YouTube funktioniert. Selbst wenn ihn jemand sieht, ist er dann für andere wertlos.
+Schränke den Schlüssel so ein, dass er nur auf deiner Website und nur für YouTube funktioniert. Das verhindert den einfachen Missbrauch, falls ihn jemand sieht. Ein vollständiger Schutz ist es nicht: Außerhalb eines Browsers lässt sich die Website-Angabe fälschen. Gib den Schlüssel deshalb nicht weiter und ersetze ihn, wenn er bekannt geworden ist.
 
 1. Klicke in der Liste auf den Namen des Schlüssels.
 2. Unter **Application restrictions** (Anwendungseinschränkungen) wähle **Websites** (in manchen Ansichten **HTTP referrers**).
@@ -140,7 +152,7 @@ Schränke den Schlüssel so ein, dass er nur auf deiner Website und nur für You
 
 ### Schritt 5: App einrichten
 
-1. Öffne deine Adresse `https://DEIN-NAME.github.io/REPOSITORY-NAME/`.
+1. Öffne deine Adresse `https://DEIN-NAME.github.io/REPOSITORY-NAME/`, lies die Datenschutzerklärung und stimme zu.
 2. Gehe zu **Einstellungen** → **YouTube-Schlüssel**, füge den Schlüssel ein und tippe auf **Speichern**.
 3. Unter **Inhalte** fügst du deine Kanäle hinzu. Möglich sind zum Beispiel:
    ```
@@ -161,10 +173,21 @@ Schränke den Schlüssel so ein, dass er nur auf deiner Website und nur für You
 | **Windows / Mac** (Chrome, Edge) | Installations-Symbol rechts in der Adressleiste |
 
 > [!IMPORTANT]
-> Jedes Gerät hat einen eigenen Speicher. Schlüssel, Kanäle und Einstellungen musst du auf jedem Gerät einmal eintragen. Auch die iPhone-Home-Bildschirm-App hat einen eigenen Speicher, getrennt von Safari.
+> Jedes Gerät hat einen eigenen Speicher. Kanäle, Playlists und Einstellungen überträgst du mit **Einstellungen → Deine Daten → Exportieren / Importieren**. Nur den API-Schlüssel trägst du auf jedem Gerät neu ein. Auch die iPhone-Home-Bildschirm-App hat einen eigenen Speicher, getrennt von Safari.
 
 > [!TIP]
 > Die App wirkt am besten, wenn du die normale YouTube-App nicht mehr nutzt. Auf dem iPhone kannst du sie zum Beispiel über **Bildschirmzeit** einschränken. Wenn du zusätzlich youtube.com im Browser sperrst, prüfe danach, ob Videos in Social Control noch abspielen.
+
+### Schritt 7: Betreiberangaben (nur wenn andere deine Kopie nutzen)
+
+Nutzt du die App nur selbst, kannst du diesen Schritt überspringen.
+
+Bietest du deine Kopie anderen an, trage in der Datei [`src/betreiber.ts`](src/betreiber.ts) Name, Anschrift und E-Mail-Adresse ein. Öffne sie dazu auf GitHub, klicke auf den Stift ✏️, fülle die Felder zwischen den Anführungszeichen aus und klicke auf **Commit changes**. Die Angaben erscheinen in der App unter **Datenschutz**.
+
+> [!WARNING]
+> Die Datei ist öffentlich und bleibt auch nach einer Änderung im Verlauf des Repositorys sichtbar. Trage nur ein, was öffentlich sein darf.
+
+Die mitgelieferte Datenschutzerklärung (`src/components/Legal.tsx`) ist eine Vorlage. Prüfe, ob sie auf deinen Einsatz zutrifft.
 
 ---
 
@@ -177,6 +200,12 @@ Wenn dieses Projekt neue Funktionen bekommt, kannst du deinen Fork mit einem Kli
 
 Die Website wird danach automatisch neu veröffentlicht. Deine Daten auf den Geräten bleiben erhalten.
 
+### Abhängigkeiten aktuell halten
+
+Die mitgelieferte Datei `.github/dependabot.yml` lässt GitHub die verwendeten Bausteine regelmäßig prüfen und Aktualisierungen als Pull Request vorschlagen. Warnungen bei bekannten Schwachstellen schaltest du unter **Settings → Advanced Security** (je nach Ansicht **Code security**) ein: **Dependabot alerts** und **Dependabot security updates**.
+
+In einem Fork kannst du das auch dem Originalprojekt überlassen und einfach regelmäßig **Sync fork** nutzen.
+
 ## Kosten und Kontingent
 
 GitHub Pages und die YouTube Data API sind für diesen Zweck kostenlos. Die API zählt Abfragen in „Einheiten“; pro Tag stehen **10.000 Einheiten** zur Verfügung. Das Kontingent wird täglich um Mitternacht pazifischer Zeit zurückgesetzt, in Deutschland also um 9:00 Uhr.
@@ -185,6 +214,7 @@ GitHub Pages und die YouTube Data API sind für diesen Zweck kostenlos. Die API 
 |---|---|
 | Feed laden (pro Kanal) | ca. 1–2 Einheiten, danach 30 Minuten zwischengespeichert |
 | Kanal hinzufügen | 1 Einheit |
+| Gespeicherte Titel auffrischen (alle 25 Tage) | 1 Einheit je 50 Videos oder Kanäle |
 | Kanalseite öffnen / „Mehr laden“ | ca. 2 Einheiten |
 | Lokale Suche | 0 Einheiten (läuft auf dem Gerät) |
 | Online-Suche „in deinen Kanälen“ | 100 Einheiten |
@@ -193,14 +223,18 @@ Mit 50 Kanälen kannst du den Feed also Dutzende Male am Tag aktualisieren.
 
 ## Datenschutz und Sicherheit
 
-- **Kein Server, kein Konto, kein Tracking.** Die App besteht nur aus Dateien, die GitHub Pages ausliefert.
-- **Alle persönlichen Daten bleiben im Browser** (localStorage): Einstellungen, API-Schlüssel, Verlauf, Fortschritt, Playlists und Empfehlungsprofil. Im Repository liegt ausschließlich Programmcode, nie ein Schlüssel.
+- **Kein eigener Server, kein Konto, kein Tracking.** Die App besteht nur aus Dateien, die GitHub Pages ausliefert.
+- **Zustimmung zuerst.** Beim ersten Start erklärt die App, was mit den Daten passiert. Vorher wird nichts von YouTube geladen.
+- **Gespeichert wird nur im Browser** (localStorage, unverschlüsselt): Einstellungen, API-Schlüssel, Verlauf, Fortschritt, Playlists und Empfehlungsprofil. Im Repository liegt ausschließlich Programmcode, nie ein Schlüssel.
+- **An Google gehen** bei Abrufen der API-Schlüssel, die Kennungen der abgefragten Kanäle und Videos, bei der Online-Suche der Suchbegriff und wie bei jeder Verbindung die IP-Adresse. Verlauf, Playlist-Namen und Empfehlungsprofil werden nicht übertragen.
+- **Feste Speicherfristen:** Titel, Kanalnamen und Bildadressen von YouTube werden nach 25 Tagen neu geladen und spätestens nach 30 Tagen gelöscht. Übrig bleiben dann nur die Kennungen, damit Playlists erhalten bleiben. Der Verlauf reicht 12 Monate zurück. Die Fristen greifen, sobald die App geöffnet wird.
 - **Direkte Verbindungen nur zu Google/YouTube:** zur YouTube Data API (googleapis.com), zum datenschutzfreundlichen Player (youtube-nocookie.com) und zu den Vorschaubildern.
 - **Strenge Content-Security-Policy:** Es laufen nur eigene Skripte. Verbindungen, Bilder und eingebettete Inhalte sind auf die genannten Adressen beschränkt.
 - **Geprüfte Daten:** Alles, was gespeichert ist oder von YouTube kommt, wird geprüft, bevor es angezeigt wird.
+- **Automatische Tests** laufen vor jeder Veröffentlichung. Schlägt einer fehl, bleibt die bisherige Version online.
 - **Feste Versionen** aller Abhängigkeiten (`package-lock.json`) und aller GitHub Actions (auf Commit-Hashes fixiert).
 
-In der App findest du unter **Datenschutz** (Fußzeile) eine vollständige Übersicht.
+In der App findest du unter **Datenschutz** (Fußzeile) eine vollständige Übersicht mit Zweck, Empfängern und Speicherdauer.
 
 > [!WARNING]
 > Alle GitHub-Pages-Projekte unter `DEIN-NAME.github.io` teilen sich denselben Browser-Speicher. Veröffentliche unter demselben Konto nur Projekte, denen du vertraust, oder nutze für Social Control ein eigenes GitHub-Konto.
@@ -234,7 +268,7 @@ Das Kontingent wird täglich um 9:00 Uhr (deutsche Zeit) zurückgesetzt. Die Onl
 <details>
 <summary><strong>Kann ich meine Version mit anderen teilen?</strong></summary>
 
-Technisch ja: Jede Person gibt ihren eigenen Schlüssel ein, und alle Daten bleiben auf ihrem Gerät. Beachte aber, dass jede Änderung an deinem Code sofort für alle gilt. Empfehlenswerter ist, dass jede Person mit dieser Anleitung ihren eigenen Fork erstellt. Siehe auch [Rechtliche Hinweise](#rechtliche-hinweise).
+Technisch ja: Jede Person gibt ihren eigenen Schlüssel ein, und gespeichert wird nur auf ihrem Gerät. Beachte aber, dass jede Änderung an deinem Code sofort für alle gilt und du als Betreiber verantwortlich bist (siehe Schritt 7). Empfehlenswerter ist, dass jede Person mit dieser Anleitung ihren eigenen Fork erstellt. Siehe auch [Rechtliche Hinweise](#rechtliche-hinweise).
 </details>
 
 <details>
@@ -246,19 +280,20 @@ Nein. Die Richtlinien der YouTube API verbieten es, Werbung im Player zu blockie
 <details>
 <summary><strong>Wie lösche ich alle Daten?</strong></summary>
 
-Entferne die Website-Daten der Seite in den Browser-Einstellungen oder lösche die App vom Home-Bildschirm. Den API-Schlüssel kannst du zusätzlich in der Google Cloud Console löschen.
+**Einstellungen → Deine Daten → Alle Daten löschen**. Das entfernt alles, was Social Control in diesem Browser gespeichert hat. Den API-Schlüssel kannst du zusätzlich in der Google Cloud Console löschen.
 </details>
 
 ---
 
 ## Für Entwicklerinnen und Entwickler
 
-Gebaut mit [React](https://react.dev), [TypeScript](https://www.typescriptlang.org) und [Vite](https://vite.dev). Voraussetzung ist [Node.js](https://nodejs.org) ab Version 22.
+Gebaut mit [React](https://react.dev), [TypeScript](https://www.typescriptlang.org) und [Vite](https://vite.dev). Voraussetzung ist [Node.js](https://nodejs.org) ab Version 22.18.
 
 ```bash
 npm ci          # Abhängigkeiten exakt nach package-lock.json installieren
 npm run dev     # lokaler Entwicklungsserver
-npm run build   # fertige App nach dist/ bauen
+npm test        # automatische Tests (ohne zusätzliche Pakete)
+npm run build   # Tests ausführen und fertige App nach dist/ bauen
 ```
 
 Für die lokale Entwicklung brauchst du einen API-Schlüssel, der zusätzlich `http://localhost:5173/*` erlaubt. Verwende dafür am besten einen separaten Schlüssel.
@@ -268,17 +303,22 @@ Die App verwendet relative Pfade und funktioniert deshalb unter jedem Repository
 ### Projektstruktur
 
 ```
-.github/workflows/deploy.yml   Baut und veröffentlicht die App auf GitHub Pages
+.github/workflows/deploy.yml   Testet, baut und veröffentlicht die App auf GitHub Pages
+.github/dependabot.yml         Regelmäßige Prüfung der Abhängigkeiten
 public/                        Icons und Web-App-Manifest
 docs/                          Bilder für diese README
+tests/                         Automatische Tests
 src/
+├── betreiber.ts               Betreiberangaben (Vorlage zum Ausfüllen)
 ├── rules.ts                   Regeln: Budget, Sitzungen, Sperren (reine Logik)
 ├── filter.ts                  Welche Videos angezeigt werden
 ├── youtube.ts                 Zugriff auf die YouTube Data API v3 (nur öffentliche Daten)
 ├── recommend.ts               Lokale „Für dich“-Sortierung
 ├── search.ts                  Lokale Suche
 ├── library.ts                 Fortschritt, Verlauf, Playlists
-├── storage.ts                 Speicherung im Browser, mit Prüfung beim Laden
+├── storage.ts                 Speicherung im Browser, Zustimmung, vollständiges Löschen
+├── retention.ts               Speicherfristen: neu laden oder löschen
+├── backup.ts                  Export und Import
 ├── theme.ts, themes.css       Farbschemata
 ├── styles.css                 Layout und Komponenten
 └── components/                Oberfläche (Start, Kanäle, Bibliothek, Player, Einstellungen, Datenschutz)
@@ -288,7 +328,7 @@ src/
 
 - Diese App nutzt die **YouTube API Services**. Mit der Nutzung stimmst du den [YouTube-Nutzungsbedingungen](https://www.youtube.com/t/terms) zu. Es gilt die [Datenschutzerklärung von Google](https://www.google.com/policies/privacy).
 - Wer eine eigene Version betreibt, ist für deren Betrieb selbst verantwortlich, insbesondere für die Einhaltung der [YouTube API Services Terms of Service](https://developers.google.com/youtube/terms/api-services-terms-of-service) und der [Developer Policies](https://developers.google.com/youtube/terms/developer-policies).
-- Machst du deine Version öffentlich für andere zugänglich, können je nach Land weitere Pflichten gelten, in Deutschland zum Beispiel eine Impressumspflicht. Angaben ohne Gewähr.
+- Machst du deine Version öffentlich für andere zugänglich, können je nach Land weitere Pflichten gelten, in Deutschland zum Beispiel eine Impressumspflicht. Dies ist keine Rechtsberatung.
 - YouTube ist eine Marke von Google LLC. Dieses Projekt steht in keiner Verbindung zu Google oder YouTube.
 
 ## Entstehung
