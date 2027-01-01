@@ -229,3 +229,11 @@ textarea { width: 100%; font: 14px/1.5 ui-monospace, Menlo, monospace; resize: v
 .tprev b { position: absolute; left: 9px; top: 24px; width: 46%; height: 24px; border-radius: 6px; background: var(--glass-2); border: 1px solid var(--line); }
 .tprev em { position: absolute; right: 9px; bottom: 9px; width: 22px; height: 22px; border-radius: 50%; background: var(--grad); }
 .tname { font-size: 13px; font-weight: 600; padding: 0 2px 2px; }
+
+/* ---------- Fußzeile & Rechtliches ---------- */
+.foot { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 16px; padding: 28px 24px 8px; font-size: 12px; color: var(--faint); text-align: center; }
+.foot .link { font-size: 12px; color: var(--muted); }
+.legal p, .legal li { color: var(--muted); font-size: 14.5px; }
+.legal strong { color: var(--fg); font-weight: 600; }
+.legal ul { padding-left: 20px; margin: 8px 0; }
+.legal li { margin: 4px 0; }

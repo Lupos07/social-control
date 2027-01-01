@@ -5,6 +5,7 @@ import * as S from '../storage'
 import { ApiError, findChannel } from '../youtube'
 import type { AppState } from '../App'
 import { THEMES, loadTheme, setTheme } from '../theme'
+import { GOOGLE_PRIVACY, YT_TERMS } from './Legal'
 
 type Props = {
   state: AppState
@@ -257,6 +258,7 @@ function ApiKeySection({ apiKey, onSave }: { apiKey: string; onSave: (k: string)
             <button className="btn primary" disabled={!valid} onClick={() => { onSave(val.trim()); setEdit(false) }}>Speichern</button>
           </div>
           {val && !valid && <p className="error small">Das sieht nicht wie ein Google-API-Schlüssel aus.</p>}
+          <p className="muted small">Mit dem Speichern und der Nutzung stimmst du den <a className="link" href={YT_TERMS} target="_blank" rel="noopener noreferrer">YouTube-Nutzungsbedingungen</a> zu. Es gilt die <a className="link" href={GOOGLE_PRIVACY} target="_blank" rel="noopener noreferrer">Google-Datenschutzerklärung</a>.</p>
         </>
       )}
     </section>

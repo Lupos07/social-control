@@ -12,8 +12,9 @@ import Library from './components/Library'
 import Player from './components/Player'
 import PlaylistSheet from './components/PlaylistSheet'
 import SettingsView from './components/Settings'
+import Legal, { YT_TERMS } from './components/Legal'
 
-type Tab = 'home' | 'channels' | 'library' | 'settings'
+type Tab = 'home' | 'channels' | 'library' | 'settings' | 'legal'
 const TABS: [Tab, string][] = [['home', 'Start'], ['channels', 'Kanäle'], ['library', 'Bibliothek'], ['settings', 'Einstellungen']]
 
 export type AppState = {
@@ -172,6 +173,7 @@ export default function App() {
   const go = (t: Tab) => {
     setPlaying(null)
     setTab(t)
+    window.scrollTo(0, 0)
   }
 
   return (
@@ -191,7 +193,9 @@ export default function App() {
       </header>
 
       <main className="main">
-        {tab === 'settings' ? (
+        {tab === 'legal' ? (
+          <Legal onBack={() => go('home')} />
+        ) : tab === 'settings' ? (
           <SettingsView state={state} st={st} actions={actions} onResetProfile={() => setProfile(sanitizeProfile(null))} />
         ) : !sessionOpen ? (
           <Gate st={st} actions={actions} onSettings={() => go('settings')} />
@@ -221,12 +225,18 @@ export default function App() {
         ) : (
           <Library lib={lib} />
         )}
-        {sessionOpen && st.limited && tab !== 'settings' && !playing && (
+        {sessionOpen && st.limited && tab !== 'settings' && tab !== 'legal' && !playing && (
           <div className="endbar">
             <button className="btn small" onClick={actions.end}>Sitzung beenden</button>
           </div>
         )}
       </main>
+
+      <footer className="foot">
+        <span>Nutzt die YouTube API Services · nicht mit YouTube verbunden</span>
+        <button className="link" onClick={() => go('legal')}>Datenschutz</button>
+        <a className="link" href={YT_TERMS} target="_blank" rel="noopener noreferrer">YouTube-Nutzungsbedingungen</a>
+      </footer>
 
       {sheet && (
         <PlaylistSheet

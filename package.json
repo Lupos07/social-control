@@ -1,7 +1,9 @@
 {
   "name": "social-control",
   "private": true,
-  "version": "0.8.0",
+  "version": "1.0.0",
+  "description": "Selbstbestimmte YouTube-Web-App: nur ausgewählte Kanäle, keine Shorts, Tagesbudget. Ohne Server, alle Daten bleiben auf dem Gerät.",
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "dev": "vite",

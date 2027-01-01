@@ -24,9 +24,10 @@ const csp = (): Plugin => ({
     html.replace('<meta charset="UTF-8" />', `<meta charset="UTF-8" />\n    <meta http-equiv="Content-Security-Policy" content="${CSP}" />`)
 })
 
-// Die App liegt unter https://lupos07.github.io/social-control/
+// Relative Pfade: Die App funktioniert unter jeder Adresse und jedem Repository-Namen
+// (z. B. https://NUTZERNAME.github.io/REPOSITORY/ oder einer eigenen Domain).
 export default defineConfig({
-  base: '/social-control/',
+  base: './',
   plugins: [react(), csp()],
   build: { sourcemap: false }
 })
